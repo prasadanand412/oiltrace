@@ -3,6 +3,7 @@
 import os
 import sys
 import unittest
+from unittest.mock import AsyncMock, patch
 from pathlib import Path
 from fastapi.testclient import TestClient
 
@@ -296,19 +297,32 @@ class TestOilTraceBackend(unittest.TestCase):
         )
         headers = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
 
-        # Test boundary latitude: 0 and 90, boundary longitude: 0 and 180
-        for lat, lon in [(0.0, 0.0), (90.0, 180.0)]:
-            payload = {
-                "latitude": lat,
-                "latitude_direction": "N",
-                "longitude": lon,
-                "longitude_direction": "E",
-                "time": "2026-08-27T12:00:00",
-                "duration_hours": 6,
-                "steps": 6,
-            }
-            res = self.client.post("/backtrack", json=payload, headers=headers)
-            self.assertEqual(res.status_code, 200)
+        # Coordinate validation and backtracking should support exact extrema
+        # independently of whether Open-Meteo has environmental data there.
+        environment = {
+            "weather": {"wind_speed_10m_kmh": 0, "wind_direction_10m_deg": 0},
+            "marine": {"ocean_current_velocity_kmh": 0, "ocean_current_direction_deg": 0},
+        }
+        with patch("main.get_environment", new=AsyncMock(return_value=environment)) as get_environment:
+            for lat, lon in [(0.0, 0.0), (90.0, 180.0)]:
+                payload = {
+                    "latitude": lat,
+                    "latitude_direction": "N",
+                    "longitude": lon,
+                    "longitude_direction": "E",
+                    "time": "2026-08-27T12:00:00",
+                    "duration_hours": 6,
+                    "steps": 6,
+                }
+                res = self.client.post("/backtrack", json=payload, headers=headers)
+                self.assertEqual(res.status_code, 200)
+                data = res.json()
+                self.assertEqual(data["observed_location"], {"latitude": lat, "longitude": lon})
+                self.assertEqual(data["trajectory"][0]["latitude"], lat)
+                self.assertEqual(data["trajectory"][0]["longitude"], lon)
+
+        self.assertEqual(get_environment.await_args_list[0].args, (0.0, 0.0))
+        self.assertEqual(get_environment.await_args_list[1].args, (90.0, 180.0))
 
     def test_11_backtrack_rejection_invalid_inputs(self):
         login_res = self.client.post(
