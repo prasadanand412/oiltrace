@@ -1,0 +1,530 @@
+{
+  "detection": {
+    "mask": {
+      "mask_png_base64": "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAAAAAB5Gfe6AAAEFklEQVR4nO2d23LbOBAFe07h/3+ZW7nubmzFEgkkHLT7yZUyJzytIQ2BkFBM4aArQU6QE+RkTpmiK0FOkLdAkBsIcgNBTpC3QJAbCHIDQW4gyA0EuYEgNxDkBoKcICfIr4EgJ8hbIMgJcoL8GsiKop2eEwU5QU7kVwCR5yfy/JQ7PpMFtIvPHAENc88ScNCdUqfnioAt4nNawCbxOTsO2CY/kecn8vx8vhvE3QB8dgDuBuCzA5AT5AQ5QU6QE+QEOUFO9n72+zFBTpC3QJAbCHIDQW6gTh+5ybRAXTh2CwV16egNFNTVAt0d1IwinSXUpDptHdS8Uj0dZF6pnmODmlqtYRPU9IrNJNSKop0c1JqyR0sBRx3znHRRUEe9c8IiB/XlLL+98v//dyQO6pAPEbP6xO8+PBr83sDdz/8y+SDh9Ua4ucJ6MmTtehfIk793HO/9uAF17SV6pjHu7asun2J9Ob7EAr5TTQWMWYW+jijpR2a+RB1vjzW5Q982wc2l5Obnt5xicQvcXXB63rrmEeQEOVlc/2gg4MBMoNR3waxt0/t3V5CTpdXv3wAsvQke8g44aEB6nGaDCZE3NBEbeX4ePhs8W69XfD7HAUFOkDNWFD3EHXB0mxyvVme7gCAnyAlygpzMKNJ5UrGOKeEP60Co6M5wx+fSPWCH/Iwp6Q+XgGIjxlO/tXw97Y0F1IclOsfnkYDnu7x3fN4IePH67h6fXwRsdXt7WUC9fvSxi4A6d/CxyTrBwpufbT8J8iylTs9ZAdvE55SAjeLzuoCt0iMc+XkH/ZcEHGxLmcM/NSe4eX7KHP4DAYb4PBTgSM/De4AmP+WOz3sCTPF5K8AVn18F2OKzzSO+KX8FDoSUOj3/doA1P5HnJ/L8fK4TxN0ALP7s8P0JcoKcyK8A9B1Q7tefWvfZ4SZvhIKXr28EvR3w/X1wkPJjHiA4+TkPMjDyn4nAAe550AHuefAB7ucgAxHvPQccSHj0GHyg4PEyiIGA3y2DGWzLcwvgBpvy7ALIwZY8v/4z7MgLC4DDhryyADrsx0sLwIOcsB0lF1C4BRRyAcgFlF0AcgFlF4BcQNkFnCDICXKCnID7o/BBTpAT9qHsAk4R5AQ5QU6QE3B/JVKQE3ah7AJOEuQEOWETyi7gLAPcX4wZ5AT5N6OGDbjyfdBBTuhP2QUgF1ByAeUeCNXVAqE11zdEGDRmxn4Qg7bM2Q5j0JRZu4EMWjJvM5TQkYmbwYSGzNwMJ/Rj6mZAoR1zN0Ma9GL6VlCDTizYCWvQhyUbgQ26sGgftNCEVfvAhR4s2wcvtGDdPoCDBqzcBjHICfen5AIKuYC1BDmDm7N6I9wgJ9ybsgtALqDkAgq3gEIuALmAkguoP/K/3FjAnyF/+wT+Nv8A8Fl7H2FDOooAAAAASUVORK5CYII=",
+      "shape": [
+        256,
+        256
+      ]
+    },
+    "oil_pixel_count": 52713,
+    "oil_area_fraction": 0.8043365478515625
+  },
+  "drift_trace": {
+    "estimated_origin_lon": 51.510250091552734,
+    "estimated_origin_lat": 26.526161193847656,
+    "estimated_origin_time": "2026-08-26T12:00:00",
+    "origin_window_start": "2026-08-26T09:00:00",
+    "origin_window_end": "2026-08-26T15:00:00",
+    "stranded_early": false
+  },
+  "attribution": [
+    {
+      "MMSI": "251765553",
+      "VesselName": "MT KAVERI",
+      "combined_score": 0.9381,
+      "proximity_score": 0.964,
+      "trajectory_score": 0.979,
+      "anomaly_score": 0.8281,
+      "vessel_type_score": 1.0,
+      "vessel_type": "tanker",
+      "vessel_type_raw": "tanker",
+      "closest_distance_km": 2.763,
+      "closest_approach_time": "2026-08-26T11:30:00",
+      "n_positions": 41,
+      "first_report_time": "2026-08-26T08:00:00",
+      "last_report_time": "2026-08-26T16:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 1.89,
+        "alignment_distance_km": 55.556,
+        "alignment_time": "2026-08-26T08:30:00",
+        "approach_reports_considered": 20
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 7.5,
+        "speed_drop_score": 0.9375,
+        "course_change_deg": 56.0,
+        "course_change_score": 0.9333,
+        "max_ais_gap_minutes": 90.0,
+        "ais_gap_score": 0.6667,
+        "reports_in_scan_window": 41
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 1
+    },
+    {
+      "MMSI": "210875340",
+      "VesselName": "MS SAGAR",
+      "combined_score": 0.643,
+      "proximity_score": 0.7977,
+      "trajectory_score": 0.8977,
+      "anomaly_score": 0.2981,
+      "vessel_type_score": 0.2,
+      "vessel_type": "passenger",
+      "vessel_type_raw": "passenger",
+      "closest_distance_km": 10.912,
+      "closest_approach_time": "2026-08-26T16:50:00",
+      "n_positions": 106,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 9.21,
+        "alignment_distance_km": 59.475,
+        "alignment_time": "2026-08-26T07:10:00",
+        "approach_reports_considered": 55
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 1.1,
+        "speed_drop_score": 0.1375,
+        "course_change_deg": 178.9,
+        "course_change_score": 1.0,
+        "max_ais_gap_minutes": 10.0,
+        "ais_gap_score": 0.0,
+        "reports_in_scan_window": 73
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 2
+    },
+    {
+      "MMSI": "327121000",
+      "VesselName": "MS MEGHNA",
+      "combined_score": 0.6199,
+      "proximity_score": 0.7586,
+      "trajectory_score": 0.87,
+      "anomaly_score": 0.2938,
+      "vessel_type_score": 0.2,
+      "vessel_type": "passenger",
+      "vessel_type_raw": "passenger",
+      "closest_distance_km": 12.83,
+      "closest_approach_time": "2026-08-26T05:30:00",
+      "n_positions": 106,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 11.7,
+        "alignment_distance_km": 56.752,
+        "alignment_time": "2026-08-26T03:50:00",
+        "approach_reports_considered": 11
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 1.0,
+        "speed_drop_score": 0.125,
+        "course_change_deg": 179.1,
+        "course_change_score": 1.0,
+        "max_ais_gap_minutes": 10.0,
+        "ais_gap_score": 0.0,
+        "reports_in_scan_window": 73
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 3
+    },
+    {
+      "MMSI": "334200422",
+      "VesselName": "MT TRIDENT",
+      "combined_score": 0.5678,
+      "proximity_score": 0.5189,
+      "trajectory_score": 0.7166,
+      "anomaly_score": 0.285,
+      "vessel_type_score": 1.0,
+      "vessel_type": "tanker",
+      "vessel_type_raw": "tanker",
+      "closest_distance_km": 24.575,
+      "closest_approach_time": "2026-08-26T09:00:00",
+      "n_positions": 109,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 25.51,
+        "alignment_distance_km": 58.133,
+        "alignment_time": "2026-08-26T06:40:00",
+        "approach_reports_considered": 15
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 0.8,
+        "speed_drop_score": 0.1,
+        "course_change_deg": 179.0,
+        "course_change_score": 1.0,
+        "max_ais_gap_minutes": 10.0,
+        "ais_gap_score": 0.0,
+        "reports_in_scan_window": 73
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 4
+    },
+    {
+      "MMSI": "745618834",
+      "VesselName": "MS KONKAN",
+      "combined_score": 0.5386,
+      "proximity_score": 0.61,
+      "trajectory_score": 0.7794,
+      "anomaly_score": 0.285,
+      "vessel_type_score": 0.2,
+      "vessel_type": "passenger",
+      "vessel_type_raw": "passenger",
+      "closest_distance_km": 20.112,
+      "closest_approach_time": "2026-08-26T19:30:00",
+      "n_positions": 109,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 19.85,
+        "alignment_distance_km": 59.874,
+        "alignment_time": "2026-08-26T18:00:00",
+        "approach_reports_considered": 64
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 0.8,
+        "speed_drop_score": 0.1,
+        "course_change_deg": 179.7,
+        "course_change_score": 1.0,
+        "max_ais_gap_minutes": 10.0,
+        "ais_gap_score": 0.0,
+        "reports_in_scan_window": 73
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 5
+    },
+    {
+      "MMSI": "356553108",
+      "VesselName": "MT MERIDIAN",
+      "combined_score": 0.5227,
+      "proximity_score": 0.7821,
+      "trajectory_score": 0.4641,
+      "anomaly_score": 0.0388,
+      "vessel_type_score": 1.0,
+      "vessel_type": "tanker",
+      "vessel_type_raw": "tanker",
+      "closest_distance_km": 11.676,
+      "closest_approach_time": "2026-08-26T21:00:00",
+      "n_positions": 109,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 48.23,
+        "alignment_distance_km": 14.401,
+        "alignment_time": "2026-08-26T03:30:00",
+        "approach_reports_considered": 109
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 0.6,
+        "speed_drop_score": 0.075,
+        "course_change_deg": 3.0,
+        "course_change_score": 0.05,
+        "max_ais_gap_minutes": 10.0,
+        "ais_gap_score": 0.0,
+        "reports_in_scan_window": 73
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 6
+    },
+    {
+      "MMSI": "290291614",
+      "VesselName": "FV KAVERI",
+      "combined_score": 0.5188,
+      "proximity_score": 0.6127,
+      "trajectory_score": 0.6864,
+      "anomaly_score": 0.2938,
+      "vessel_type_score": 0.25,
+      "vessel_type": "fishing",
+      "vessel_type_raw": "fishing",
+      "closest_distance_km": 19.977,
+      "closest_approach_time": "2026-08-26T17:00:00",
+      "n_positions": 109,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 28.23,
+        "alignment_distance_km": 58.549,
+        "alignment_time": "2026-08-26T11:00:00",
+        "approach_reports_considered": 52
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 1.0,
+        "speed_drop_score": 0.125,
+        "course_change_deg": 179.2,
+        "course_change_score": 1.0,
+        "max_ais_gap_minutes": 10.0,
+        "ais_gap_score": 0.0,
+        "reports_in_scan_window": 73
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 7
+    },
+    {
+      "MMSI": "602438413",
+      "VesselName": "MS ZUARI",
+      "combined_score": 0.4473,
+      "proximity_score": 0.4417,
+      "trajectory_score": 0.6751,
+      "anomaly_score": 0.2806,
+      "vessel_type_score": 0.2,
+      "vessel_type": "passenger",
+      "vessel_type_raw": "passenger",
+      "closest_distance_km": 28.355,
+      "closest_approach_time": "2026-08-26T17:10:00",
+      "n_positions": 109,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 29.24,
+        "alignment_distance_km": 56.534,
+        "alignment_time": "2026-08-26T12:20:00",
+        "approach_reports_considered": 51
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 0.7,
+        "speed_drop_score": 0.0875,
+        "course_change_deg": 178.1,
+        "course_change_score": 1.0,
+        "max_ais_gap_minutes": 10.0,
+        "ais_gap_score": 0.0,
+        "reports_in_scan_window": 73
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 8
+    },
+    {
+      "MMSI": "628663284",
+      "VesselName": "MV SAGAR",
+      "combined_score": 0.4226,
+      "proximity_score": 0.2657,
+      "trajectory_score": 0.5871,
+      "anomaly_score": 0.2938,
+      "vessel_type_score": 0.8,
+      "vessel_type": "cargo",
+      "vessel_type_raw": "cargo",
+      "closest_distance_km": 36.979,
+      "closest_approach_time": "2026-08-26T07:20:00",
+      "n_positions": 109,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 37.16,
+        "alignment_distance_km": 59.657,
+        "alignment_time": "2026-08-26T05:30:00",
+        "approach_reports_considered": 12
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 1.0,
+        "speed_drop_score": 0.125,
+        "course_change_deg": 179.6,
+        "course_change_score": 1.0,
+        "max_ais_gap_minutes": 10.0,
+        "ais_gap_score": 0.0,
+        "reports_in_scan_window": 73
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 9
+    },
+    {
+      "MMSI": "313955014",
+      "VesselName": "FV AURORA",
+      "combined_score": 0.3195,
+      "proximity_score": 0.1977,
+      "trajectory_score": 0.51,
+      "anomaly_score": 0.2894,
+      "vessel_type_score": 0.25,
+      "vessel_type": "fishing",
+      "vessel_type_raw": "fishing",
+      "closest_distance_km": 40.315,
+      "closest_approach_time": "2026-08-26T13:00:00",
+      "n_positions": 109,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 44.1,
+        "alignment_distance_km": 56.705,
+        "alignment_time": "2026-08-26T03:00:00",
+        "approach_reports_considered": 61
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 0.9,
+        "speed_drop_score": 0.1125,
+        "course_change_deg": 178.2,
+        "course_change_score": 1.0,
+        "max_ais_gap_minutes": 10.0,
+        "ais_gap_score": 0.0,
+        "reports_in_scan_window": 73
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 10
+    },
+    {
+      "MMSI": "448222379",
+      "VesselName": "MV CORAL",
+      "combined_score": 0.2784,
+      "proximity_score": 0.0047,
+      "trajectory_score": 0.3812,
+      "anomaly_score": 0.3294,
+      "vessel_type_score": 0.8,
+      "vessel_type": "cargo",
+      "vessel_type_raw": "cargo",
+      "closest_distance_km": 49.772,
+      "closest_approach_time": "2026-08-26T10:30:00",
+      "n_positions": 106,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 55.69,
+        "alignment_distance_km": 59.663,
+        "alignment_time": "2026-08-26T08:50:00",
+        "approach_reports_considered": 25
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 0.8,
+        "speed_drop_score": 0.1,
+        "course_change_deg": 179.9,
+        "course_change_score": 1.0,
+        "max_ais_gap_minutes": 40.0,
+        "ais_gap_score": 0.1111,
+        "reports_in_scan_window": 70
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 11
+    },
+    {
+      "MMSI": "301034922",
+      "VesselName": "FV CASPIAN",
+      "combined_score": 0.2411,
+      "proximity_score": 0.4109,
+      "trajectory_score": 0.0,
+      "anomaly_score": 0.2894,
+      "vessel_type_score": 0.25,
+      "vessel_type": "fishing",
+      "vessel_type_raw": "fishing",
+      "closest_distance_km": 29.867,
+      "closest_approach_time": "2026-08-26T03:00:00",
+      "n_positions": 109,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 128.71,
+        "alignment_distance_km": 29.867,
+        "alignment_time": "2026-08-26T03:00:00",
+        "approach_reports_considered": 1
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 0.9,
+        "speed_drop_score": 0.1125,
+        "course_change_deg": 179.1,
+        "course_change_score": 1.0,
+        "max_ais_gap_minutes": 10.0,
+        "ais_gap_score": 0.0,
+        "reports_in_scan_window": 73
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 12
+    },
+    {
+      "MMSI": "466206671",
+      "VesselName": "FV ARABIAN",
+      "combined_score": 0.1652,
+      "proximity_score": 0.3706,
+      "trajectory_score": 0.0,
+      "anomaly_score": 0.0419,
+      "vessel_type_score": 0.25,
+      "vessel_type": "fishing",
+      "vessel_type_raw": "fishing",
+      "closest_distance_km": 31.839,
+      "closest_approach_time": "2026-08-26T03:00:00",
+      "n_positions": 109,
+      "first_report_time": "2026-08-26T03:00:00",
+      "last_report_time": "2026-08-26T21:00:00",
+      "course_source": "COG",
+      "trajectory_detail": {
+        "best_alignment_deg": 120.86,
+        "alignment_distance_km": 31.839,
+        "alignment_time": "2026-08-26T03:00:00",
+        "approach_reports_considered": 1
+      },
+      "anomaly_detail": {
+        "speed_drop_knots": 0.7,
+        "speed_drop_score": 0.0875,
+        "course_change_deg": 2.7,
+        "course_change_score": 0.045,
+        "max_ais_gap_minutes": 10.0,
+        "ais_gap_score": 0.0,
+        "reports_in_scan_window": 73
+      },
+      "weights_used": {
+        "proximity": 0.35,
+        "trajectory": 0.3,
+        "anomaly": 0.25,
+        "vessel_type": 0.1
+      },
+      "rank": 13
+    }
+  ]
+}
