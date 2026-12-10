@@ -23,6 +23,7 @@ runs inference on one demo image from ml/detection/data/.
 """
 
 from pathlib import Path
+from zipfile import is_zipfile
 
 import numpy as np
 import torch
@@ -142,8 +143,16 @@ def load_model(checkpoint_path=DEFAULT_CHECKPOINT, device=None):
             "Run: git lfs install && git lfs pull"
         )
 
-    model = UNet().to(device)
-    model.load_state_dict(torch.load(checkpoint_path, map_location=device))
+    device = torch.device(device)
+    if device.type == "cpu" and is_zipfile(checkpoint_path):
+        # Avoid allocating a second copy of the trained weights on small CPU hosts.
+        with torch.device("meta"):
+            model = UNet()
+        state_dict = torch.load(checkpoint_path, map_location=device, mmap=True, weights_only=True)
+        model.load_state_dict(state_dict, assign=True)
+    else:
+        model = UNet().to(device)
+        model.load_state_dict(torch.load(checkpoint_path, map_location=device, weights_only=True))
     model.eval()
     return model
 

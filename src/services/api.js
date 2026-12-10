@@ -1,13 +1,12 @@
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8001"
-).replace(/\/$/, "");
+  import.meta.env.VITE_API_BASE_URL?.trim() || (import.meta.env.DEV ? "/api" : "")
+).replace(/\/+$/, "");
 
 const TOKEN_KEY = "access_token";
 
 export function getAccessToken() {
   return (
-    window.localStorage.getItem(TOKEN_KEY) ||
-    window.sessionStorage.getItem(TOKEN_KEY)
+    window.localStorage.getItem(TOKEN_KEY) || window.sessionStorage.getItem(TOKEN_KEY)
   );
 }
 
@@ -24,6 +23,10 @@ export function clearAccessToken() {
 }
 
 export async function apiRequest(path, options = {}) {
+  if (!API_BASE_URL) {
+    throw new Error("This OilTrace deployment does not have an API configured.");
+  }
+
   const { authenticated = true, headers, ...requestOptions } = options;
   const token = authenticated ? getAccessToken() : null;
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -36,7 +39,12 @@ export async function apiRequest(path, options = {}) {
 
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(data?.detail || "The OilTrace service could not complete the request.");
+    throw new Error(
+      data?.detail || "The OilTrace service could not complete the request.",
+    );
+  }
+  if (data === null) {
+    throw new Error("The OilTrace API did not return JSON. Check the API address.");
   }
   return data;
 }
