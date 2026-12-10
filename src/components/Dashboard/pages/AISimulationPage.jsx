@@ -1,25 +1,17 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
-  AlertCircle,
-  CheckCircle,
   CloudSun,
-  Compass,
   Info,
-  Layers,
-  MapPin,
   Play,
   RotateCcw,
   Sliders,
   ToggleLeft,
   ToggleRight,
-  Waves,
-  Wind,
 } from "lucide-react";
 import { Dashboard } from "../Dashboard";
 import { ModuleViewHeader } from "../../Common/ModuleViewHeader";
 import { apiRequest } from "../../../services/api";
 import { SimulationGisMap } from "./SimulationGisMap";
-import { formatCoordinateWithHemisphere } from "../../../utils/coordinates";
 import { ThemedSelect } from "../../Common/ThemedSelect";
 import { useTheme } from "../../../store/ThemeContext";
 
@@ -75,11 +67,6 @@ export function AISimulationPage() {
   // Interactive timeline scrubber
   const [scrubHour, setScrubHour] = useState(48);
 
-  // Sync scrub hour with forecast horizon
-  useEffect(() => {
-    setScrubHour(forecastHorizon);
-  }, [forecastHorizon]);
-
   function handlePresetChange(idx) {
     setSelectedPresetIdx(idx);
     const preset = PRESET_LOCATIONS[idx];
@@ -117,7 +104,7 @@ export function AISimulationPage() {
 
         setEnvStatus(`Live Open-Meteo feed (${data.weather.time || "Recent"})`);
       }
-    } catch (err) {
+    } catch {
       setEnvStatus("Live feed unavailable; using active scenario inputs.");
     } finally {
       setLoadingEnv(false);
@@ -186,14 +173,11 @@ export function AISimulationPage() {
   const netTransportSpeedKmh = Number((windSpeed * 0.03 + currentSpeed).toFixed(2));
   const estimatedDisplacementKm = Number((netTransportSpeedKmh * forecastHorizon).toFixed(1));
 
-  // Semantic theme-aware colors
-  const textMuted = isDark ? "#cbd5e1" : "#475569";
-  const textSubtle = isDark ? "#94a3b8" : "#64748b";
-  const textPrimary = isDark ? "#f8fafc" : "#0f172a";
-  const inputBg = isDark ? "#131f30" : "#ffffff";
-  const inputBorder = isDark ? "#2a3f5a" : "#cbd5e1";
-  const dividerColor = isDark ? "#1e293b" : "#e2e8f0";
-  const accentColor = isDark ? "#38bdf8" : "#0877be";
+  const textMuted = "var(--field-muted)";
+  const textPrimary = "var(--field-ink)";
+  const inputBg = "var(--field-surface)";
+  const inputBorder = "var(--field-rule)";
+  const accentColor = "var(--field-accent)";
 
   return (
     <Dashboard>
@@ -202,16 +186,11 @@ export function AISimulationPage() {
         title="Spill Forecasting"
         text="Model potential spill movement using environmental conditions and release properties."
         action={
-          <div style={{ display: "flex", gap: "8px" }}>
+          <div className="workspace-actions">
             {result && (
               <button
-                className="module-action"
+                className="module-action-secondary"
                 onClick={handleReset}
-                style={{
-                  background: isDark ? "rgba(255, 255, 255, 0.05)" : "transparent",
-                  border: `1px solid ${inputBorder}`,
-                  color: textPrimary,
-                }}
               >
                 <RotateCcw size={16} /> Reset forecast
               </button>
@@ -220,7 +199,6 @@ export function AISimulationPage() {
               className="module-action"
               onClick={runSimulation}
               disabled={running}
-              style={{ background: "#0877be", color: "#ffffff", border: "none" }}
             >
               <Play size={16} /> {running ? "Generating forecast..." : "Generate forecast"}
             </button>
@@ -228,9 +206,9 @@ export function AISimulationPage() {
         }
       />
 
-      <div className="simulation-layout" style={{ gridTemplateColumns: "310px 1fr 280px", gap: "18px" }}>
+      <div className="simulation-layout">
         {/* Left: Input Controls Panel */}
-        <div className="control-panel" style={{ overflowY: "auto", maxHeight: "840px" }}>
+        <div className="control-panel">
           <h2 style={{ fontSize: "16px", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px", color: textPrimary }}>
             <Sliders size={18} style={{ color: accentColor }} /> Forecasting Parameters
           </h2>
@@ -262,7 +240,7 @@ export function AISimulationPage() {
             </span>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
               <div>
-                <small style={{ fontSize: "10px", color: textSubtle, display: "block", marginBottom: "3px" }}>
+                <small style={{ fontSize: "10px", color: textMuted, display: "block", marginBottom: "3px" }}>
                   Latitude (-90 to 90)
                 </small>
                 <input
@@ -275,19 +253,17 @@ export function AISimulationPage() {
                   style={{
                     width: "100%",
                     padding: "7px 9px",
-                    borderRadius: "6px",
                     border: `1px solid ${inputBorder}`,
                     fontFamily: "monospace",
                     fontSize: "12px",
                     background: inputBg,
                     color: textPrimary,
-                    outline: "none",
                   }}
                   placeholder="21.2800000000"
                 />
               </div>
               <div>
-                <small style={{ fontSize: "10px", color: textSubtle, display: "block", marginBottom: "3px" }}>
+                <small style={{ fontSize: "10px", color: textMuted, display: "block", marginBottom: "3px" }}>
                   Longitude (-180 to 180)
                 </small>
                 <input
@@ -300,13 +276,11 @@ export function AISimulationPage() {
                   style={{
                     width: "100%",
                     padding: "7px 9px",
-                    borderRadius: "6px",
                     border: `1px solid ${inputBorder}`,
                     fontFamily: "monospace",
                     fontSize: "12px",
                     background: inputBg,
                     color: textPrimary,
-                    outline: "none",
                   }}
                   placeholder="72.4500000000"
                 />
@@ -318,35 +292,19 @@ export function AISimulationPage() {
 
             <button
               type="button"
+              className="module-action-secondary forecast-environment"
               onClick={fetchLiveEnvironment}
               disabled={loadingEnv}
-              style={{
-                width: "100%",
-                marginTop: "10px",
-                padding: "7px 10px",
-                borderRadius: "6px",
-                border: isDark ? "1px solid #0284c7" : "1px solid #0877be",
-                background: isDark ? "rgba(56, 189, 248, 0.12)" : "rgba(8, 119, 190, 0.08)",
-                color: accentColor,
-                fontSize: "11px",
-                fontWeight: 700,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "6px",
-                transition: "all 0.15s ease",
-              }}
             >
               <CloudSun size={14} />
               {loadingEnv ? "Fetching Open-Meteo..." : "Fetch Live Met-Ocean Conditions"}
             </button>
-            <div style={{ fontSize: "11px", color: textSubtle, marginTop: "5px" }}>
+            <div style={{ fontSize: "11px", color: textMuted, marginTop: "5px" }}>
               Data source: <strong style={{ color: textMuted }}>{envStatus}</strong>
             </div>
           </div>
 
-          <hr style={{ border: 0, borderTop: `1px solid ${dividerColor}`, margin: "14px 0" }} />
+          <hr style={{ border: 0, borderTop: `1px solid ${inputBorder}`, margin: "14px 0" }} />
 
           {/* Release Volume Slider */}
           <label style={{ display: "block", marginBottom: "14px" }}>
@@ -363,7 +321,7 @@ export function AISimulationPage() {
               step="10"
               value={volume}
               onChange={(e) => setVolume(Number(e.target.value))}
-              style={{ width: "100%", accentColor: "#0877be", marginTop: "4px" }}
+              style={{ width: "100%", accentColor, marginTop: "4px" }}
             />
           </label>
 
@@ -400,8 +358,12 @@ export function AISimulationPage() {
               max="72"
               step="6"
               value={forecastHorizon}
-              onChange={(e) => setForecastHorizon(Number(e.target.value))}
-              style={{ width: "100%", accentColor: "#0877be", marginTop: "4px" }}
+              onChange={(e) => {
+                const hours = Number(e.target.value);
+                setForecastHorizon(hours);
+                setScrubHour(hours);
+              }}
+              style={{ width: "100%", accentColor, marginTop: "4px" }}
             />
           </label>
 
@@ -415,18 +377,18 @@ export function AISimulationPage() {
             </span>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "4px" }}>
               <div>
-                <small style={{ fontSize: "10px", color: textSubtle }}>Speed: {windSpeed} km/h</small>
+                <small style={{ fontSize: "10px", color: textMuted }}>Speed: {windSpeed} km/h</small>
                 <input
                   type="range"
                   min="0"
                   max="70"
                   value={windSpeed}
                   onChange={(e) => setWindSpeed(Number(e.target.value))}
-                  style={{ width: "100%", accentColor: "#0877be" }}
+                  style={{ width: "100%", accentColor }}
                 />
               </div>
               <div>
-                <small style={{ fontSize: "10px", color: textSubtle }}>Heading: {windDirection}°</small>
+                <small style={{ fontSize: "10px", color: textMuted }}>Heading: {windDirection}°</small>
                 <input
                   type="range"
                   min="0"
@@ -434,7 +396,7 @@ export function AISimulationPage() {
                   step="5"
                   value={windDirection}
                   onChange={(e) => setWindDirection(Number(e.target.value))}
-                  style={{ width: "100%", accentColor: "#0877be" }}
+                  style={{ width: "100%", accentColor }}
                 />
               </div>
             </div>
@@ -450,7 +412,7 @@ export function AISimulationPage() {
             </span>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "4px" }}>
               <div>
-                <small style={{ fontSize: "10px", color: textSubtle }}>Speed: {currentSpeed} km/h</small>
+                <small style={{ fontSize: "10px", color: textMuted }}>Speed: {currentSpeed} km/h</small>
                 <input
                   type="range"
                   min="0"
@@ -458,11 +420,11 @@ export function AISimulationPage() {
                   step="0.1"
                   value={currentSpeed}
                   onChange={(e) => setCurrentSpeed(Number(e.target.value))}
-                  style={{ width: "100%", accentColor: "#0877be" }}
+                  style={{ width: "100%", accentColor }}
                 />
               </div>
               <div>
-                <small style={{ fontSize: "10px", color: textSubtle }}>Heading: {currentDirection}°</small>
+                <small style={{ fontSize: "10px", color: textMuted }}>Heading: {currentDirection}°</small>
                 <input
                   type="range"
                   min="0"
@@ -470,7 +432,7 @@ export function AISimulationPage() {
                   step="5"
                   value={currentDirection}
                   onChange={(e) => setCurrentDirection(Number(e.target.value))}
-                  style={{ width: "100%", accentColor: "#0877be" }}
+                  style={{ width: "100%", accentColor }}
                 />
               </div>
             </div>
@@ -487,7 +449,7 @@ export function AISimulationPage() {
                 step="50"
                 value={particles}
                 onChange={(e) => setParticles(Number(e.target.value))}
-                style={{ width: "100%", accentColor: "#0877be" }}
+                style={{ width: "100%", accentColor }}
               />
             </label>
             <label>
@@ -499,7 +461,7 @@ export function AISimulationPage() {
                 step="0.5"
                 value={spreadKm}
                 onChange={(e) => setSpreadKm(Number(e.target.value))}
-                style={{ width: "100%", accentColor: "#0877be" }}
+                style={{ width: "100%", accentColor }}
               />
             </label>
           </div>
@@ -512,7 +474,7 @@ export function AISimulationPage() {
             style={{
               width: "100%",
               border: "none",
-              borderTop: `1px solid ${dividerColor}`,
+              borderTop: `1px solid ${inputBorder}`,
               background: "transparent",
               cursor: "pointer",
               padding: "10px 0 0",
@@ -520,13 +482,13 @@ export function AISimulationPage() {
             }}
           >
             <span>Overlay coastal sensitivity zones</span>
-            {sensitiveZones ? <ToggleRight size={24} style={{ color: "#16a34a" }} /> : <ToggleLeft size={24} />}
+            {sensitiveZones ? <ToggleRight size={24} style={{ color: accentColor }} /> : <ToggleLeft size={24} />}
           </button>
         </div>
 
         {/* Center: Geographic Map & Timeline Scrubber */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px", height: "100%" }}>
-          <div style={{ flex: 1, minHeight: "460px" }}>
+        <div className="forecast-map-panel">
+          <div className="forecast-map">
             <SimulationGisMap
               releasePoint={{ latitude, longitude }}
               simulationResult={result?.simulation}
@@ -537,73 +499,48 @@ export function AISimulationPage() {
             />
           </div>
 
-          {/* Interactive 48-Hour Timeline Scrubber */}
-          <div
-            style={{
-              padding: "12px 18px",
-              borderRadius: "10px",
-              background: isDark ? "rgba(15, 25, 38, 0.8)" : "rgba(148, 163, 184, 0.08)",
-              border: `1px solid ${inputBorder}`,
-              display: "flex",
-              alignItems: "center",
-              gap: "16px",
-            }}
-          >
-            <div style={{ minWidth: "95px" }}>
-              <small style={{ fontSize: "10px", fontWeight: 700, color: textSubtle, textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                Forecast Time
-              </small>
-              <div style={{ fontFamily: "monospace", fontWeight: 700, fontSize: "14px", color: accentColor }}>
-                +{scrubHour}h / {forecastHorizon}h
+          {result && (
+            <div className="forecast-timeline">
+              <div className="forecast-time">
+                <small>Forecast time</small>
+                <b>+{scrubHour}h / {forecastHorizon}h</b>
+              </div>
+              <input
+                type="range"
+                aria-label="Forecast time"
+                min="0"
+                max={forecastHorizon}
+                step="1"
+                value={scrubHour}
+                onChange={(e) => setScrubHour(Number(e.target.value))}
+              />
+              <div className="forecast-time-options">
+                {[0, Math.round(forecastHorizon / 2), forecastHorizon].map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => setScrubHour(h)}
+                    aria-pressed={scrubHour === h}
+                  >
+                    +{h}h
+                  </button>
+                ))}
               </div>
             </div>
-
-            <input
-              type="range"
-              min="0"
-              max={forecastHorizon}
-              step="1"
-              value={scrubHour}
-              onChange={(e) => setScrubHour(Number(e.target.value))}
-              style={{ flex: 1, accentColor: "#0877be" }}
-            />
-
-            <div style={{ display: "flex", gap: "6px" }}>
-              {[0, Math.round(forecastHorizon / 2), forecastHorizon].map((h) => (
-                <button
-                  key={h}
-                  type="button"
-                  onClick={() => setScrubHour(h)}
-                  style={{
-                    padding: "4px 9px",
-                    borderRadius: "5px",
-                    border: `1px solid ${inputBorder}`,
-                    background: scrubHour === h ? "#0877be" : (isDark ? "rgba(255, 255, 255, 0.05)" : "transparent"),
-                    color: scrubHour === h ? "#ffffff" : textPrimary,
-                    fontSize: "11px",
-                    fontFamily: "monospace",
-                    cursor: "pointer",
-                    fontWeight: 600,
-                  }}
-                >
-                  +{h}h
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Right: Heuristic Risk Breakdown & Model Verification */}
         <div className="result-panel" style={{ display: "flex", flexDirection: "column", gap: "14px", color: textPrimary }}>
           <div>
-            <small style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", color: textSubtle }}>
+            <small style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", color: textMuted }}>
               ENSEMBLE RISK EVALUATION
             </small>
             <div style={{ display: "flex", alignItems: "baseline", gap: "4px", marginTop: "4px" }}>
               <strong style={{ fontSize: "34px", fontWeight: 700, color: textPrimary }}>
                 {result ? result.prediction.risk_score.toFixed(1) : "--"}
               </strong>
-              <em style={{ fontStyle: "normal", fontSize: "16px", color: textSubtle }}>%</em>
+              <em style={{ fontStyle: "normal", fontSize: "16px", color: textMuted }}>%</em>
             </div>
             <span
               style={{
@@ -612,21 +549,20 @@ export function AISimulationPage() {
                 fontSize: "11px",
                 fontWeight: 700,
                 padding: "3px 8px",
-                borderRadius: "10px",
                 background: result
                   ? result.prediction.severity === "CRITICAL"
                     ? (isDark ? "#7f1d1d" : "#fee2e2")
                     : result.prediction.severity === "HIGH"
                     ? (isDark ? "#7c2d12" : "#ffedd5")
                     : (isDark ? "#14532d" : "#dcfce7")
-                  : (isDark ? "#1e293b" : "#f1f5f9"),
+                  : "transparent",
                 color: result
                   ? result.prediction.severity === "CRITICAL"
                     ? (isDark ? "#fecaca" : "#b91c1c")
                     : result.prediction.severity === "HIGH"
                     ? (isDark ? "#fed7aa" : "#c2410c")
                     : (isDark ? "#bbf7d0" : "#15803d")
-                  : textSubtle,
+                  : textMuted,
                 border: result
                   ? `1px solid ${
                       result.prediction.severity === "CRITICAL"
@@ -635,19 +571,19 @@ export function AISimulationPage() {
                         ? (isDark ? "#9a3412" : "#fdba74")
                         : (isDark ? "#166534" : "#86efac")
                     }`
-                  : `1px solid ${dividerColor}`,
+                  : `1px solid ${inputBorder}`,
               }}
             >
               {result ? `${result.prediction.severity} SEVERITY` : "Ready to calculate"}
             </span>
           </div>
 
-          <hr style={{ border: 0, borderTop: `1px solid ${dividerColor}`, margin: "4px 0" }} />
+          <hr style={{ border: 0, borderTop: `1px solid ${inputBorder}`, margin: "4px 0" }} />
 
           {/* Factor Breakdown */}
           {result?.prediction?.factors ? (
             <div>
-              <small style={{ fontSize: "10px", fontWeight: 700, color: textSubtle, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              <small style={{ fontSize: "10px", fontWeight: 700, color: textMuted, textTransform: "uppercase", letterSpacing: "0.04em" }}>
                 Risk Factors Breakdown
               </small>
               <div style={{ marginTop: "8px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "11px" }}>
@@ -670,16 +606,16 @@ export function AISimulationPage() {
               </div>
             </div>
           ) : (
-            <div style={{ fontSize: "11px", color: textSubtle, lineHeight: 1.4 }}>
+            <div style={{ fontSize: "11px", color: textMuted, lineHeight: 1.4 }}>
               Execute forecast to compute multi-factor heuristic risk score driven by volume, wind, current, and coastal distance.
             </div>
           )}
 
-          <hr style={{ border: 0, borderTop: `1px solid ${dividerColor}`, margin: "4px 0" }} />
+          <hr style={{ border: 0, borderTop: `1px solid ${inputBorder}`, margin: "4px 0" }} />
 
           {/* Transport Vector Summary */}
           <div>
-            <small style={{ fontSize: "10px", fontWeight: 700, color: textSubtle, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+            <small style={{ fontSize: "10px", fontWeight: 700, color: textMuted, textTransform: "uppercase", letterSpacing: "0.04em" }}>
               Predicted Net Transport
             </small>
             <div style={{ marginTop: "6px", fontSize: "11px", display: "flex", flexDirection: "column", gap: "5px" }}>
@@ -688,7 +624,7 @@ export function AISimulationPage() {
                 <b style={{ color: accentColor }}>{netTransportSpeedKmh} km/h</b>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: textMuted }}>48h displacement:</span>
+                <span style={{ color: textMuted }}>{forecastHorizon}h displacement:</span>
                 <b style={{ color: accentColor }}>~{estimatedDisplacementKm} km</b>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -698,15 +634,14 @@ export function AISimulationPage() {
             </div>
           </div>
 
-          <hr style={{ border: 0, borderTop: `1px solid ${dividerColor}`, margin: "4px 0" }} />
+          <hr style={{ border: 0, borderTop: `1px solid ${inputBorder}`, margin: "4px 0" }} />
 
           {/* Model Transparency Note */}
           <div
             style={{
               padding: "11px",
-              borderRadius: "8px",
-              background: isDark ? "rgba(8, 119, 190, 0.12)" : "rgba(8, 119, 190, 0.06)",
-              border: `1px solid ${isDark ? "#0284c7" : "rgba(8, 119, 190, 0.2)"}`,
+              background: "var(--field-tint)",
+              border: `1px solid ${inputBorder}`,
               fontSize: "11px",
               lineHeight: 1.45,
             }}
@@ -720,7 +655,7 @@ export function AISimulationPage() {
             <div style={{ color: textMuted, marginTop: "2px" }}>
               <strong>Dynamics:</strong> 3% wind leeway rule + vector addition with ocean currents + Gaussian eddy diffusion.
             </div>
-            <div style={{ marginTop: "5px", color: textSubtle, fontSize: "10px" }}>
+            <div style={{ marginTop: "5px", color: textMuted, fontSize: "10px" }}>
               <em>Note: Prototype surface model; does not compute chemical weathering (evaporation/emulsification).</em>
             </div>
           </div>
@@ -729,7 +664,6 @@ export function AISimulationPage() {
             <div
               style={{
                 padding: "9px",
-                borderRadius: "6px",
                 background: isDark ? "#7f1d1d" : "#fee2e2",
                 color: isDark ? "#fecaca" : "#b91c1c",
                 fontSize: "11px",

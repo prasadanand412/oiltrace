@@ -1,23 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Activity,
-  AlertTriangle,
-  ArrowRight,
-  Compass,
-  Database,
-  ExternalLink,
-  Eye,
-  Filter,
-  Layers,
-  Leaf,
-  MapPin,
-  RefreshCw,
-  RotateCcw,
-  Shield,
-  Ship,
-  X,
-} from "lucide-react";
+import { Activity, ArrowRight, Filter, RotateCcw, X } from "lucide-react";
 import { Dashboard } from "../Dashboard";
 import { ModuleViewHeader } from "../../Common/ModuleViewHeader";
 import {
@@ -44,7 +27,7 @@ export function GISCommandMapPage() {
       <ModuleViewHeader
         eyebrow="GEOSPATIAL OPERATIONS"
         title="Maritime GIS Command Map"
-        text="Operational maritime surface combining active oil slick detections, high-value coastal ecosystems, and response assets."
+        text="Explore sample spill incidents, coastal sensitivity zones, and example response assets. Incident and vessel positions are demonstration data."
         action={
           <div style={{ display: "flex", gap: "8px" }}>
             <button
@@ -309,26 +292,6 @@ export function GISCommandMapPage() {
                   <div style={{ marginTop: "4px", padding: "8px", borderRadius: "6px", background: "rgba(2, 132, 199, 0.08)", fontSize: "11px" }}>
                     <strong>Capabilities:</strong> {selectedEntity.data.capabilities}
                   </div>
-                  <button
-                    type="button"
-                    className="module-action"
-                    onClick={() => navigate("/dashboard/incident-workflow")}
-                    style={{
-                      marginTop: "6px",
-                      background: "#0284c7",
-                      color: "#fff",
-                      border: "none",
-                      padding: "8px 12px",
-                      borderRadius: "8px",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "6px",
-                    }}
-                  >
-                    Open Incident Workflow <ArrowRight size={14} />
-                  </button>
                 </div>
               )}
             </div>

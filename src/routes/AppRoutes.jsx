@@ -1,25 +1,26 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { ForgotPasswordForm } from "../components/Authentication/ForgotPasswordForm";
 import { LandingPage } from "../components/Landing/LandingPage";
 import { LoginForm } from "../components/Authentication/LoginForm";
 import { SignupForm } from "../components/Authentication/SignupForm";
 import { Dashboard } from "../components/Dashboard/Dashboard";
 import { AISimulationPage } from "../components/Dashboard/pages/AISimulationPage";
-import { AlertsPage } from "../components/Dashboard/pages/AlertsPage";
-import { AnalyticsPage } from "../components/Dashboard/pages/AnalyticsPage";
-import { CoreFeaturesPage } from "../components/Dashboard/pages/CoreFeaturesPage";
 import { GISCommandMapPage } from "../components/Dashboard/pages/GISCommandMapPage";
-import { HistoricalArchivesPage } from "../components/Dashboard/pages/HistoricalArchivesPage";
-import { IncidentWorkflowPage } from "../components/Dashboard/pages/IncidentWorkflowPage";
 import { ProfilePage } from "../components/Dashboard/pages/ProfilePage";
 import { SatelliteRadarPage } from "../components/Dashboard/pages/SatelliteRadarPage";
 import { SensitiveZonesPage } from "../components/Dashboard/pages/SensitiveZonesPage";
-import { SettingsPage } from "../components/Dashboard/pages/SettingsPage";
 import { UserManagementPage } from "../components/Dashboard/pages/UserManagementPage";
 import { ParticleBacktrackingPage } from "../components/Dashboard/pages/ParticleBacktrackingPage";
 import { SourceAttributionPage } from "../components/Dashboard/pages/SourceAttributionPage";
 import { useAuth } from "../store/useAuth";
 import { useInvestigation } from "../store/InvestigationContext";
+
+const retiredWorkspacePages = [
+  "core-features",
+  "incident-workflow",
+  "historical-archives",
+  "analytics",
+  "alerts",
+];
 
 function InvestigationDispatcher() {
   const { activeStage, hasInvestigationData } = useInvestigation();
@@ -75,7 +76,7 @@ export function AppRoutes() {
           </PublicOnlyRoute>
         }
       />
-      <Route path="/reset" element={<ForgotPasswordForm />} />
+      <Route path="/reset" element={<Navigate to="/signin" replace />} />
       <Route
         path="/dashboard"
         element={
@@ -84,14 +85,13 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/dashboard/core-features"
-        element={
-          <ProtectedRoute>
-            <CoreFeaturesPage />
-          </ProtectedRoute>
-        }
-      />
+      {retiredWorkspacePages.map((page) => (
+        <Route
+          key={page}
+          path={`/dashboard/${page}`}
+          element={<Navigate to="/dashboard" replace />}
+        />
+      ))}
       <Route
         path="/dashboard/spill-forecasting"
         element={
@@ -109,14 +109,6 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <GISCommandMapPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/dashboard/incident-workflow"
-        element={
-          <ProtectedRoute>
-            <IncidentWorkflowPage />
           </ProtectedRoute>
         }
       />
@@ -148,30 +140,6 @@ export function AppRoutes() {
         }
       />
       <Route
-        path="/dashboard/historical-archives"
-        element={
-          <ProtectedRoute>
-            <HistoricalArchivesPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/dashboard/analytics"
-        element={
-          <ProtectedRoute>
-            <AnalyticsPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/dashboard/alerts"
-        element={
-          <ProtectedRoute>
-            <AlertsPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
         path="/dashboard/user-management"
         element={
           <ProtectedRoute>
@@ -183,11 +151,7 @@ export function AppRoutes() {
       />
       <Route
         path="/dashboard/settings"
-        element={
-          <ProtectedRoute>
-            <SettingsPage />
-          </ProtectedRoute>
-        }
+        element={<Navigate to="/dashboard/profile" replace />}
       />
       <Route
         path="/dashboard/profile"

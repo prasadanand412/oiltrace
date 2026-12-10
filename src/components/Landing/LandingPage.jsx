@@ -1,23 +1,25 @@
+import { useState } from "react";
 import { Header } from "../Navbar/Header";
+import { BlockPrint } from "./BlockPrint";
 import { Overview } from "./Overview";
 import { Capabilities } from "./Capabilities";
-import { SimulationJourney } from "./SimulationJourney";
-import { Technology } from "./Technology";
-import { Contact } from "./Contact";
-import { Resources } from "./Resources";
+import { Footer } from "./Footer";
 
 export function LandingPage() {
+  const [motionPaused, setMotionPaused] = useState(false);
+
   return (
-    <div className="landing">
+    <div className="field-site">
+      <BlockPrint paused={motionPaused} />
       <Header />
       <main>
-        <Overview />
+        <Overview
+          motionPaused={motionPaused}
+          onToggleMotion={() => setMotionPaused((paused) => !paused)}
+        />
         <Capabilities />
-        <SimulationJourney />
-        <Technology />
-        <Contact />
       </main>
-      <Resources />
+      <Footer />
     </div>
   );
 }

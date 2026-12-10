@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useId } from "react";
 import { ChevronDown, Check } from "lucide-react";
-import { useTheme } from "../../store/ThemeContext";
 
 /**
  * Accessible, theme-aware custom dropdown select component.
@@ -28,7 +27,6 @@ export function ThemedSelect({
   const id = explicitId || generatedId;
   const listboxId = `${id}-listbox`;
 
-  const { isDark } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
@@ -145,34 +143,16 @@ export function ThemedSelect({
     }
   }
 
-  // Theme-aware color variables with guaranteed WCAG contrast
-  const colors = {
-    triggerBg: isDark ? "#131f30" : "#ffffff",
-    triggerBorder: isDark ? "#2a3f5a" : "#cbd5e1",
-    triggerText: isDark ? "#f8fafc" : "#0f172a",
-    menuBg: isDark ? "#0f1926" : "#ffffff",
-    menuBorder: isDark ? "#2a3f5a" : "#cbd5e1",
-    optionText: isDark ? "#e2e8f0" : "#1e293b",
-    optionHoverBg: isDark ? "#1a2d45" : "#f1f5f9",
-    optionHoverText: isDark ? "#ffffff" : "#0f172a",
-    optionSelectedBg: isDark ? "rgba(56, 189, 248, 0.12)" : "rgba(8, 119, 190, 0.08)",
-    optionSelectedText: isDark ? "#38bdf8" : "#0877be",
-    sublabel: isDark ? "#94a3b8" : "#64748b",
-  };
-
   return (
     <div
       ref={containerRef}
       className={`themed-select-container ${className}`}
-      style={{
-        position: "relative",
-        width: "100%",
-        ...style,
-      }}
+      style={style}
     >
       {/* Combobox Trigger Button */}
       <button
         ref={triggerRef}
+        className="themed-select-trigger"
         type="button"
         id={id}
         role="combobox"
@@ -183,73 +163,27 @@ export function ThemedSelect({
         disabled={disabled}
         onClick={handleTriggerClick}
         onKeyDown={handleKeyDown}
-        style={{
-          width: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "8px",
-          padding: "7px 10px",
-          borderRadius: "7px",
-          border: `1px solid ${isOpen ? (isDark ? "#38bdf8" : "#0877be") : colors.triggerBorder}`,
-          background: colors.triggerBg,
-          color: colors.triggerText,
-          fontSize: "12px",
-          fontWeight: 500,
-          textAlign: "left",
-          cursor: disabled ? "not-allowed" : "pointer",
-          outline: "none",
-          boxShadow: isOpen
-            ? `0 0 0 2px ${isDark ? "rgba(56, 189, 248, 0.25)" : "rgba(8, 119, 190, 0.2)"}`
-            : "none",
-          transition: "border-color 0.15s ease, box-shadow 0.15s ease",
-        }}
       >
         <span style={{ display: "flex", alignItems: "baseline", gap: "6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           <span>{selectedOption ? selectedOption.label : "Select..."}</span>
           {selectedOption?.sublabel && (
-            <span style={{ fontSize: "11px", color: colors.sublabel }}>
+            <small>
               {selectedOption.sublabel}
-            </span>
+            </small>
           )}
         </span>
-        <ChevronDown
-          size={15}
-          style={{
-            flexShrink: 0,
-            color: isDark ? "#94a3b8" : "#64748b",
-            transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
-            transition: "transform 0.2s ease",
-          }}
-        />
+        <ChevronDown size={15} aria-hidden="true" />
       </button>
 
       {/* Pop-up Options Listbox */}
       {isOpen && (
         <ul
           ref={listboxRef}
+          className="themed-select-popup"
           id={listboxId}
           role="listbox"
           tabIndex={-1}
           aria-labelledby={id}
-          style={{
-            position: "absolute",
-            top: "calc(100% + 4px)",
-            left: 0,
-            right: 0,
-            zIndex: 9999,
-            maxHeight: "240px",
-            overflowY: "auto",
-            margin: 0,
-            padding: "4px",
-            listStyle: "none",
-            borderRadius: "8px",
-            border: `1px solid ${colors.menuBorder}`,
-            background: colors.menuBg,
-            boxShadow: isDark
-              ? "0 10px 25px -5px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05)"
-              : "0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05)",
-          }}
         >
           {normalizedOptions.map((opt, index) => {
             const isSelected = opt.value === value;
@@ -261,45 +195,17 @@ export function ThemedSelect({
                 id={`${id}-opt-${index}`}
                 role="option"
                 aria-selected={isSelected}
+                data-highlighted={isHighlighted}
                 onClick={() => handleSelectOption(opt.value)}
                 onMouseEnter={() => setHighlightedIndex(index)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "8px",
-                  padding: "7px 10px",
-                  borderRadius: "5px",
-                  fontSize: "12px",
-                  cursor: "pointer",
-                  background: isSelected
-                    ? colors.optionSelectedBg
-                    : isHighlighted
-                    ? colors.optionHoverBg
-                    : "transparent",
-                  color: isSelected
-                    ? colors.optionSelectedText
-                    : isHighlighted
-                    ? colors.optionHoverText
-                    : colors.optionText,
-                  fontWeight: isSelected ? 600 : 400,
-                  transition: "background 0.1s ease, color 0.1s ease",
-                }}
               >
                 <div style={{ display: "flex", alignItems: "baseline", gap: "6px" }}>
                   <span>{opt.label}</span>
                   {opt.sublabel && (
-                    <span style={{ fontSize: "11px", color: isSelected ? colors.optionSelectedText : colors.sublabel }}>
-                      {opt.sublabel}
-                    </span>
+                    <small>{opt.sublabel}</small>
                   )}
                 </div>
-                {isSelected && (
-                  <Check
-                    size={14}
-                    style={{ flexShrink: 0, color: colors.optionSelectedText }}
-                  />
-                )}
+                {isSelected && <Check size={14} aria-hidden="true" />}
               </li>
             );
           })}

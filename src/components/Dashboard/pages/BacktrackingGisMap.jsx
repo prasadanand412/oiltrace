@@ -1,358 +1,258 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { Compass, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { LocateFixed, MapPin, Minus, Plus, RotateCcw } from "lucide-react";
+import { EXAMPLE_SPILL_OBSERVATION } from "../../../data/exampleSpill";
 import { useTheme } from "../../../store/ThemeContext";
-import { formatCoordinateWithHemisphere } from "../../../utils/coordinates";
+import {
+  formatCoordinate,
+  formatCoordinateWithHemisphere,
+  toSignedCoordinate,
+  validateCoordinateMagnitude,
+} from "../../../utils/coordinates";
 
-const TILE_CONFIG = {
-  light: {
-    baseUrl:
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    refUrl:
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
-    attribution:
-      'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a> &mdash; Esri, DeLorme, NAVTEQ',
-    maxZoom: 16,
-  },
-  dark: {
-    baseUrl:
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    refUrl:
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
-    attribution:
-      'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a> &mdash; Esri, DeLorme, NAVTEQ',
-    maxZoom: 16,
-  },
-};
+const TILE_ROOT = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
+const ATTRIBUTION = 'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a> &mdash; Esri, DeLorme, NAVTEQ';
+const OBSERVATION_ZOOM = 12;
+
+function tileUrl(isDark, layer) {
+  const shade = isDark ? "Dark" : "Light";
+  return `${TILE_ROOT}/World_${shade}_Gray_${layer}/MapServer/tile/{z}/{y}/{x}`;
+}
+
+function readObservation(coordinates) {
+  const latitude = validateCoordinateMagnitude(coordinates.latitude, 0, 90);
+  const longitude = validateCoordinateMagnitude(coordinates.longitude, 0, 180);
+  if (!latitude.isValid || !longitude.isValid) return null;
+  return [
+    toSignedCoordinate(latitude.value, coordinates.latitude_direction),
+    toSignedCoordinate(longitude.value, coordinates.longitude_direction),
+  ];
+}
 
 function formatCoord(deg, latOrLon) {
   return formatCoordinateWithHemisphere(deg, latOrLon, 10);
 }
 
-export function BacktrackingGisMap({
-  trajectory = [],
-  estimatedSource = null,
-  environmentUsed = null,
-  durationHours = 12,
-}) {
-  const { theme, isDark } = useTheme();
+function fitResult(map, result) {
+  if (!result?.trajectory?.length) return false;
+  const bounds = L.latLngBounds(result.trajectory.map((point) => [point.latitude, point.longitude]));
+  const source = result.estimated_source;
+  if (source?.uncertainty_radius_km) {
+    const uncertainty = L.circle([source.latitude, source.longitude], {
+      radius: source.uncertainty_radius_km * 1000,
+    }).addTo(map);
+    bounds.extend(uncertainty.getBounds());
+    uncertainty.remove();
+  }
+  map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+  return true;
+}
+
+export function BacktrackingGisMap({ coordinates, result, disabled = false, onSelect, onReset }) {
+  const { isDark } = useTheme();
   const mapContainerRef = useRef(null);
-  const mapInstanceRef = useRef(null);
-  const baseTileLayerRef = useRef(null);
-  const refTileLayerRef = useRef(null);
-  const trajectoryLayerRef = useRef(null);
+  const mapRef = useRef(null);
+  const basemapRef = useRef(null);
+  const referenceRef = useRef(null);
+  const initialTheme = useRef(isDark);
+  const [initialPoint] = useState(() =>
+    readObservation(coordinates) ?? readObservation(EXAMPLE_SPILL_OBSERVATION),
+  );
+  const [isPicking, setIsPicking] = useState(false);
+  const picking = isPicking && !disabled;
+  const [latitude, longitude] = readObservation(coordinates) ?? [];
+  const source = result?.estimated_source;
 
-  // Initialize Leaflet map instance once
   useEffect(() => {
-    if (!mapContainerRef.current) return;
-    if (mapInstanceRef.current) return;
-
-    const initialConfig = isDark ? TILE_CONFIG.dark : TILE_CONFIG.light;
-
-    const map = L.map(mapContainerRef.current, {
+    const container = mapContainerRef.current;
+    const map = L.map(container, {
       zoomControl: false,
-      attributionControl: false,
-      scrollWheelZoom: true,
+      scrollWheelZoom: false,
       minZoom: 3,
       maxZoom: 16,
-    });
-
-    const baseTileLayer = L.tileLayer(initialConfig.baseUrl, {
-      attribution: initialConfig.attribution,
-      maxZoom: initialConfig.maxZoom,
+    }).setView(initialPoint, OBSERVATION_ZOOM);
+    map.attributionControl.setPrefix(false);
+    basemapRef.current = L.tileLayer(tileUrl(initialTheme.current, "Base"), {
+      attribution: ATTRIBUTION,
+      maxZoom: 16,
     }).addTo(map);
-
-    const refTileLayer = L.tileLayer(initialConfig.refUrl, {
-      maxZoom: initialConfig.maxZoom,
+    referenceRef.current = L.tileLayer(tileUrl(initialTheme.current, "Reference"), {
+      maxZoom: 16,
       pane: "overlayPane",
     }).addTo(map);
-
-    L.control
-      .attribution({
-        position: "bottomright",
-        prefix: false,
-      })
-      .addTo(map);
-
-    baseTileLayerRef.current = baseTileLayer;
-    refTileLayerRef.current = refTileLayer;
-    mapInstanceRef.current = map;
+    mapRef.current = map;
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    observer.observe(container);
 
     return () => {
+      observer.disconnect();
       map.remove();
-      mapInstanceRef.current = null;
-      baseTileLayerRef.current = null;
-      refTileLayerRef.current = null;
-      trajectoryLayerRef.current = null;
+      mapRef.current = null;
     };
-  }, []); // Run once on mount
+  }, [initialPoint]);
 
-  // Adaptive basemap tile update when global theme changes
-  // Uses setUrl to switch tiles seamlessly without recreating the map, resetting center/zoom, or losing state
   useEffect(() => {
-    if (!baseTileLayerRef.current || !refTileLayerRef.current) return;
-    const activeConfig = isDark ? TILE_CONFIG.dark : TILE_CONFIG.light;
-    baseTileLayerRef.current.setUrl(activeConfig.baseUrl);
-    refTileLayerRef.current.setUrl(activeConfig.refUrl);
-  }, [isDark, theme]);
+    basemapRef.current?.setUrl(tileUrl(isDark, "Base"));
+    referenceRef.current?.setUrl(tileUrl(isDark, "Reference"));
+  }, [isDark]);
 
-  // Render or update trajectory, markers, and uncertainty circle
   useEffect(() => {
-    const map = mapInstanceRef.current;
-    if (!map || !trajectory || trajectory.length === 0) return;
+    const map = mapRef.current;
+    if (!map || latitude === undefined || longitude === undefined) return;
 
-    // Clean up previous overlay layer group
-    if (trajectoryLayerRef.current) {
-      map.removeLayer(trajectoryLayerRef.current);
-    }
+    const anchor = [latitude, longitude];
+    const pin = L.marker(anchor, {
+      icon: L.divIcon({
+        className: "hindcast-map-pin",
+        iconSize: [20, 24],
+        iconAnchor: [10, 24],
+      }),
+      interactive: false,
+      keyboard: false,
+    }).addTo(map);
+    if (!result) map.panInside(anchor, { padding: [28, 28] });
+    return () => pin.remove();
+  }, [latitude, longitude, result]);
 
-    const layerGroup = L.layerGroup();
-    const latLngs = trajectory.map((pt) => [pt.latitude, pt.longitude]);
-    const observedPoint = trajectory[0];
-    const sourcePoint = estimatedSource || trajectory[trajectory.length - 1];
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !result?.trajectory?.length) return;
 
-    // 1. Hindcast trajectory polyline
-    const polyline = L.polyline(latLngs, {
-      color: isDark ? "#38bdf8" : "#0284c7",
-      weight: 4,
-      opacity: 0.92,
-      lineCap: "round",
-      lineJoin: "round",
-      dashArray: null,
-    });
-    polyline.bindTooltip(
-      `Hindcast Drift Path: ${durationHours}h backward (${trajectory.length} steps)`,
-      { sticky: true, className: "gis-tooltip" },
-    );
-    layerGroup.addLayer(polyline);
+    const layers = L.layerGroup().addTo(map);
+    const points = result.trajectory.map((point) => [point.latitude, point.longitude]);
+    L.polyline(points, { color: "var(--hindcast-track)", weight: 3 })
+      .bindTooltip(`${result.duration_hours} h hindcast`)
+      .addTo(layers);
 
-    // 2. Intermediate drift step dots
-    trajectory.forEach((pt, idx) => {
-      if (idx === 0 || idx === trajectory.length - 1) return;
-      const stepMarker = L.circleMarker([pt.latitude, pt.longitude], {
-        radius: 3.5,
-        color: isDark ? "#38bdf8" : "#0284c7",
-        weight: 1.5,
-        fillColor: isDark ? "#0f172a" : "#ffffff",
-        fillOpacity: 0.9,
-      });
-      stepMarker.bindTooltip(
-        `Step ${pt.step} · ${new Date(pt.time).toLocaleTimeString()} UTC`,
-        { className: "gis-tooltip" },
-      );
-      layerGroup.addLayer(stepMarker);
-    });
-
-    // 3. Uncertainty Region Buffer (around estimated source)
-    if (sourcePoint?.uncertainty_radius_km) {
-      const radiusMeters = sourcePoint.uncertainty_radius_km * 1000;
-      const uncertaintyCircle = L.circle([sourcePoint.latitude, sourcePoint.longitude], {
-        radius: radiusMeters,
-        color: isDark ? "#38bdf8" : "#0284c7",
+    if (source) {
+      const origin = [source.latitude, source.longitude];
+      if (source.uncertainty_radius_km) {
+        L.circle(origin, {
+          radius: source.uncertainty_radius_km * 1000,
+          color: "var(--hindcast-track)",
+          weight: 1.5,
+          dashArray: "5 5",
+          fillOpacity: 0.12,
+          interactive: false,
+        }).addTo(layers);
+      }
+      L.circleMarker(origin, {
+        radius: 6,
+        color: "var(--hindcast-track)",
         weight: 2,
-        dashArray: "6, 6",
-        fillColor: isDark ? "#0284c7" : "#38bdf8",
-        fillOpacity: isDark ? 0.22 : 0.16,
-      });
-      uncertaintyCircle.bindPopup(
-        `<div class="gis-popup-content">
-          <div class="popup-tag popup-tag-source">SOURCE UNCERTAINTY ZONE</div>
-          <h4>Radius: ±${sourcePoint.uncertainty_radius_km} km</h4>
-          <p>Confidence boundary reflecting wind leeway divergence and current uncertainty over ${durationHours} hours hindcast.</p>
-        </div>`,
-        { className: "gis-custom-popup" },
-      );
-      layerGroup.addLayer(uncertaintyCircle);
+        fillColor: "var(--field-surface)",
+        fillOpacity: 1,
+      })
+        .bindTooltip(`Estimated origin: ${formatCoord(source.latitude, "lat")}, ${formatCoord(source.longitude, "lon")}`)
+        .addTo(layers);
     }
+    fitResult(map, result);
+    return () => layers.remove();
+  }, [result, source]);
 
-    // 4. Observed Slick Marker (Amber with crisp outline)
-    const observedIcon = L.divIcon({
-      className: "gis-marker-container",
-      html: `
-        <div class="gis-marker observed-amber-marker" title="Observed Slick (Detection Anchor)">
-          <span class="marker-pulse"></span>
-          <span class="marker-dot"></span>
-        </div>
-      `,
-      iconSize: [28, 28],
-      iconAnchor: [14, 14],
-      popupAnchor: [0, -14],
+  const placePin = useCallback((location) => {
+    const { lat, lng } = location.wrap();
+    onSelect({
+      latitude: formatCoordinate(lat, 6),
+      latitude_direction: lat < 0 ? "S" : "N",
+      longitude: formatCoordinate(lng, 6),
+      longitude_direction: lng < 0 ? "W" : "E",
     });
+    setIsPicking(false);
+  }, [onSelect]);
 
-    const observedMarker = L.marker([observedPoint.latitude, observedPoint.longitude], {
-      icon: observedIcon,
-      zIndexOffset: 1000,
-    });
-    observedMarker.bindPopup(
-      `<div class="gis-popup-content">
-        <div class="popup-tag popup-tag-observed">OBSERVED SLICK</div>
-        <h4>${formatCoord(observedPoint.latitude, "lat")}, ${formatCoord(observedPoint.longitude, "lon")}</h4>
-        <p><strong>Observed Time:</strong> ${new Date(observedPoint.time).toUTCString()}</p>
-        <p class="popup-subtext">SAR Sentinel-1 anchor coordinates where spill slick was confirmed.</p>
-      </div>`,
-      { className: "gis-custom-popup" },
-    );
-    layerGroup.addLayer(observedMarker);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !picking) return;
 
-    // 5. Estimated Source Marker (OilTrace Blue with crisp outline)
-    const sourceIcon = L.divIcon({
-      className: "gis-marker-container",
-      html: `
-        <div class="gis-marker source-blue-marker" title="Estimated Spill Source Origin">
-          <span class="marker-pulse"></span>
-          <span class="marker-dot"></span>
-        </div>
-      `,
-      iconSize: [32, 32],
-      iconAnchor: [16, 16],
-      popupAnchor: [0, -16],
-    });
-
-    const sourceMarker = L.marker([sourcePoint.latitude, sourcePoint.longitude], {
-      icon: sourceIcon,
-      zIndexOffset: 1100,
-    });
-    sourceMarker.bindPopup(
-      `<div class="gis-popup-content">
-        <div class="popup-tag popup-tag-source">ESTIMATED ORIGIN</div>
-        <h4>${formatCoord(sourcePoint.latitude, "lat")}, ${formatCoord(sourcePoint.longitude, "lon")}</h4>
-        <p><strong>Release Window:</strong> ${new Date(sourcePoint.time).toUTCString()}</p>
-        <p><strong>Uncertainty Radius:</strong> ±${sourcePoint.uncertainty_radius_km || 4.2} km</p>
-        <p class="popup-subtext">Lagrangian backward trajectory endpoint based on wind leeway and marine current vector.</p>
-      </div>`,
-      { className: "gis-custom-popup" },
-    );
-    layerGroup.addLayer(sourceMarker);
-
-    layerGroup.addTo(map);
-    trajectoryLayerRef.current = layerGroup;
-
-    // Fit bounds to trajectory & uncertainty area with padding
-    const bounds = L.latLngBounds(latLngs);
-    if (sourcePoint?.uncertainty_radius_km) {
-      // expand bounds slightly for uncertainty circle
-      const deltaDeg = (sourcePoint.uncertainty_radius_km * 1.2) / 111.32;
-      bounds.extend([sourcePoint.latitude + deltaDeg, sourcePoint.longitude + deltaDeg]);
-      bounds.extend([sourcePoint.latitude - deltaDeg, sourcePoint.longitude - deltaDeg]);
+    function handleMapClick(event) {
+      placePin(event.latlng);
     }
-    map.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 });
-  }, [trajectory, estimatedSource, durationHours, isDark]);
+    map.on("click", handleMapClick);
+    return () => map.off("click", handleMapClick);
+  }, [picking, placePin]);
 
-  function handleZoomIn() {
-    mapInstanceRef.current?.zoomIn();
+  function resetView() {
+    const map = mapRef.current;
+    if (!map || fitResult(map, result)) return;
+    map.setView(latitude === undefined ? initialPoint : [latitude, longitude], OBSERVATION_ZOOM);
   }
 
-  function handleZoomOut() {
-    mapInstanceRef.current?.zoomOut();
+  function resetDefaults() {
+    onReset();
+    setIsPicking(false);
+    mapRef.current?.setView(readObservation(EXAMPLE_SPILL_OBSERVATION), OBSERVATION_ZOOM);
   }
 
-  function handleResetView() {
-    if (!mapInstanceRef.current || !trajectory || trajectory.length === 0) return;
-    const latLngs = trajectory.map((pt) => [pt.latitude, pt.longitude]);
-    const bounds = L.latLngBounds(latLngs);
-    mapInstanceRef.current.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 });
-  }
-
-  const observed = trajectory[0];
-  const source = estimatedSource || trajectory[trajectory.length - 1];
+  const coordinateLabel = latitude === undefined
+    ? "No observation pin"
+    : `${formatCoord(latitude, "lat")}, ${formatCoord(longitude, "lon")}`;
 
   return (
     <div className="backtracking-gis-wrapper" data-testid="backtracking-gis-map">
-      <div className="gis-map-header">
-        <div className="gis-title-group">
-          <Compass className="gis-header-icon" size={17} />
-          <strong>Interactive Maritime GIS Hindcast</strong>
-          <span className="gis-theme-badge">
-            {isDark ? "Maritime Dark Basemap (Esri Canvas)" : "Monochrome Light Basemap (Esri Canvas)"}
-          </span>
-        </div>
-        <div className="gis-map-controls">
+      <div className="hindcast-map-toolbar">
+        <button
+          type="button"
+          className="module-action-secondary"
+          aria-pressed={picking}
+          disabled={disabled}
+          onClick={() => setIsPicking(!isPicking)}
+        >
+          <MapPin size={16} /> Drop pin
+        </button>
+        <button
+          type="button"
+          className="module-action-secondary"
+          disabled={disabled}
+          onClick={resetDefaults}
+        >
+          <RotateCcw size={16} /> Reset to defaults
+        </button>
+        {picking && (
           <button
             type="button"
-            className="gis-btn"
-            onClick={handleZoomIn}
-            aria-label="Zoom map in"
-            title="Zoom in"
+            className="module-action-secondary"
+            onClick={() => placePin(mapRef.current.getCenter())}
           >
-            <ZoomIn size={15} />
+            Use map center
           </button>
-          <button
-            type="button"
-            className="gis-btn"
-            onClick={handleZoomOut}
-            aria-label="Zoom map out"
-            title="Zoom out"
-          >
-            <ZoomOut size={15} />
+        )}
+        <div className="hindcast-zoom-controls" aria-label="Map controls" role="group">
+          <button type="button" onClick={() => mapRef.current?.zoomIn()} aria-label="Zoom map in">
+            <Plus size={16} />
           </button>
-          <button
-            type="button"
-            className="gis-btn"
-            onClick={handleResetView}
-            aria-label="Fit bounds to trajectory"
-            title="Reset trajectory view"
-          >
-            <Maximize2 size={15} />
+          <button type="button" onClick={() => mapRef.current?.zoomOut()} aria-label="Zoom map out">
+            <Minus size={16} />
+          </button>
+          <button type="button" onClick={resetView} aria-label="Reset map view">
+            <LocateFixed size={16} />
           </button>
         </div>
       </div>
 
-      <div className="gis-canvas-container" style={{ position: "relative", minHeight: "380px" }}>
+      <div className="hindcast-map-viewport">
         <div
           ref={mapContainerRef}
-          className="gis-leaflet-container"
-          style={{ width: "100%", height: "380px", borderRadius: "12px" }}
+          className="hindcast-map-canvas"
+          data-picking={picking}
           role="region"
-          aria-label="Interactive particle backtracking GIS map"
+          aria-label="Spill observation map"
         />
-
-        {/* Theme-aware Legend Overlay */}
-        <div className="gis-legend-overlay">
-          <div className="legend-title">LAYER SYMBOLOGY</div>
-          <div className="legend-item">
-            <span className="legend-indicator amber-indicator" />
-            <span>Observed Slick (Anchor)</span>
-          </div>
-          <div className="legend-item">
-            <span className="legend-indicator blue-indicator" />
-            <span>Estimated Source Origin</span>
-          </div>
-          <div className="legend-item">
-            <span className="legend-indicator circle-indicator" />
-            <span>Uncertainty Buffer (±{source?.uncertainty_radius_km || 4.2} km)</span>
-          </div>
-          <div className="legend-item">
-            <span className="legend-indicator line-indicator" />
-            <span>Drift Trajectory ({durationHours}h)</span>
-          </div>
-        </div>
+        {picking && <Plus className="hindcast-map-center" size={22} aria-hidden="true" />}
       </div>
 
-      {/* Nearby Geography & Spatial Readout Panel */}
-      <div className="gis-spatial-bar">
-        <div className="spatial-col">
-          <small>OBSERVED POSITION</small>
-          <b>
-            {observed ? `${formatCoord(observed.latitude, "lat")}, ${formatCoord(observed.longitude, "lon")}` : "—"}
-          </b>
-          <span>{observed ? new Date(observed.time).toLocaleTimeString() + " UTC" : ""}</span>
-        </div>
-        <div className="spatial-arrow">←</div>
-        <div className="spatial-col">
-          <small>ESTIMATED ORIGIN</small>
-          <b>
-            {source ? `${formatCoord(source.latitude, "lat")}, ${formatCoord(source.longitude, "lon")}` : "—"}
-          </b>
-          <span>{source ? new Date(source.time).toLocaleTimeString() + " UTC" : ""}</span>
-        </div>
-        <div className="spatial-col spatial-env">
-          <small>ENVIRONMENT FORCING</small>
-          <b>
-            Wind {environmentUsed?.wind_speed_10m_kmh ?? 18} km/h · Current{" "}
-            {environmentUsed?.ocean_current_velocity_kmh ?? 1.4} km/h
-          </b>
-          <span>Open-Meteo marine hindcast field</span>
-        </div>
+      <div className="hindcast-map-caption">
+        <p aria-live="polite">
+          {picking ? "Click the map, or pan and choose Use map center." : coordinateLabel}
+        </p>
+        <ul className="hindcast-map-key" aria-label="Map legend">
+          <li><i className="hindcast-key-pin" /> Observation pin</li>
+          {result && <li><i className="hindcast-key-track" /> Hindcast path</li>}
+          {source && <li><i className="hindcast-key-origin" /> Estimated origin</li>}
+          {!!source?.uncertainty_radius_km && (
+            <li><i className="hindcast-key-uncertainty" /> Uncertainty: ±{source.uncertainty_radius_km} km</li>
+          )}
+        </ul>
       </div>
     </div>
   );

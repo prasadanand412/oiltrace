@@ -70,69 +70,21 @@ test("CSS Contrast Integrity: All major dark-mode components styled with high co
   assert.match(css, /--text-secondary:\s*#cbd5e1/, "Defines dark mode --text-secondary token");
   assert.match(css, /--text-muted:\s*#94a3b8/, "Defines dark mode --text-muted token");
 
-  // 2. Risk assessment panel contrast
-  assert.match(css, /html\.dark \.risk-row b[\s\S]*?color:\s*#f8fafc/, "Risk row b has readable light text in dark mode");
-  assert.match(css, /html\.dark \.risk-row strong[\s\S]*?color:\s*#f8fafc/, "Risk row strong has readable light text in dark mode");
-  assert.match(css, /html\.dark \.risk-row > small[\s\S]*?color:\s*#94a3b8/, "Risk row small has readable text in dark mode");
-  assert.match(css, /html\.dark \.risk-footer strong[\s\S]*?color:\s*#f87171/, "Risk footer has high-contrast red in dark mode");
-
-  // 3. Scenario & investigation badges
-  assert.match(css, /html\.dark \.scenario-pill/, "Scenario pill has accessible dark mode styling");
-  assert.match(css, /html\.dark \.investigation-pill/, "Investigation pill has accessible dark mode styling");
-
-  // 4. Historical Archives table & tools
+  // Table and profile text
   assert.match(css, /html\.dark table th[\s\S]*?color:\s*#94a3b8/, "Table th has readable contrast in dark mode");
   assert.match(css, /html\.dark table td[\s\S]*?color:\s*#f8fafc/, "Table td has readable light text in dark mode");
-  assert.match(css, /html\.dark \.archive-tools input/, "Archive tools input has dark mode styles");
-
-  // 5. Settings, Alerts, and Profile panels
-  assert.match(css, /html\.dark \.settings-toggle/, "Settings toggle has dark mode styling");
-  assert.match(css, /html\.dark \.alert-row b[\s\S]*?color:\s*#f8fafc/, "Alert row b has light text in dark mode");
   assert.match(css, /html\.dark \.profile-detail b[\s\S]*?color:\s*#f8fafc/, "Profile detail b has light text in dark mode");
-  assert.match(css, /html\.dark \.workflow-node/, "Workflow node has dark mode styling");
 });
 
-test("Dashboard Data Integrity: Honest provenance, Leaflet GIS map, and defensible metrics", () => {
+test("Dashboard overview uses investigation data and links to working tools", () => {
   const dashPath = path.join(REPO_ROOT, "src", "components", "Dashboard", "Dashboard.jsx");
   const dashContent = fs.readFileSync(dashPath, "utf-8");
 
-  // 1. Misleading "Live" badge removed and replaced with explicit sample/active status
-  assert.doesNotMatch(dashContent, /<span className="live-pill">Live<\/span>/, "Hardcoded misleading Live badge is removed");
-  assert.match(dashContent, /scenario-pill/, "Uses honest sample scenario indicator");
-  assert.match(dashContent, /investigation-pill/, "Uses active investigation indicator when applicable");
-
-  // 2. Hardcoded CSS fake map shapes replaced with DashboardMaritimeMap component
-  assert.doesNotMatch(dashContent, /<div className="slick-blob" \/>/, "CSS fake slick-blob removed");
-  assert.doesNotMatch(dashContent, /<div className="coastline" \/>/, "CSS fake coastline removed");
-  assert.match(dashContent, /<DashboardMaritimeMap \/>/, "Dashboard embeds real DashboardMaritimeMap component");
-
-  // 3. AI Risk Assessment renamed to honest Coastal Risk & Exposure Assessment
-  assert.doesNotMatch(dashContent, /Ensemble v4\.2 · 12 members/, "Fabricated 12-member ensemble claim removed");
-  assert.match(dashContent, /Coastal risk &amp; exposure assessment|Coastal risk & exposure assessment/i, "Renamed to Coastal Risk & Exposure Assessment");
-  assert.match(dashContent, /OilTrace Baseline Risk Model/, "Transparently references OilTrace Baseline Risk Model");
-  assert.match(dashContent, /Ecological Sensitivity Index/, "Uses NOAA/IMO ESI standard metric");
-  assert.match(dashContent, /risk-methodology-note/, "Includes documented methodology and limitations note");
-
-  // 4. Coverage Analytics has working time-range selector updating actual query/data
-  assert.match(dashContent, /COVERAGE_METRICS/, "Coverage analytics has structured metrics for 24h, 7d, 30d");
-  assert.match(dashContent, /coverage-time-selector/, "Renders working time-range selector");
-  assert.match(dashContent, /coverageRange === rangeKey/, "Active time range dynamically highlighted");
-  assert.match(dashContent, /coverage-footnote/, "Explains denominator (185,000 km² priority coastal corridor)");
-
-  // 5. Recent incidents View all navigates to GIS Command Map
-  assert.match(dashContent, /navigate\("\/dashboard\/gis-command-map"\)/, "Recent incidents links directly to GIS Command Map");
-});
-
-test("Maritime GIS Map Component: Leaflet initialization, Gulf of Khambhat center, and layer controls", () => {
-  const mapPath = path.join(REPO_ROOT, "src", "components", "Dashboard", "DashboardMaritimeMap.jsx");
-  assert.ok(fs.existsSync(mapPath), "DashboardMaritimeMap.jsx exists");
-
-  const mapContent = fs.readFileSync(mapPath, "utf-8");
-  assert.match(mapContent, /import L from "leaflet"/, "Imports Leaflet GIS engine");
-  assert.match(mapContent, /KHAMBHAT_CENTER/, "Centers on Gulf of Khambhat coordinates");
-  assert.match(mapContent, /KHAMBHAT_MANGROVE_POLYGON/, "Defines real Gulf of Khambhat Mangrove Reserve polygon");
-  assert.match(mapContent, /dash-map-controls/, "Provides interactive zoom and reset controls");
-  assert.match(mapContent, /dash-layer-toggles/, "Provides layer toggles for slick, reserve, and assets");
+  assert.match(dashContent, /to="\/dashboard\/investigation"/, "Uses the investigation dispatcher");
+  assert.match(dashContent, /showStatus=\{hasInvestigationData\}/, "Shows progress only for an existing investigation");
+  assert.match(dashContent, /calculateSarCoverage\(stage1Result\)/, "Coverage comes from an analyzed image");
+  assert.match(dashContent, /"GIS Command Map", "\/dashboard\/gis-command-map"/, "Keeps the full interactive map available");
+  assert.doesNotMatch(dashContent, /COVERAGE_METRICS|All feeds nominal|Tier 3 active/, "Does not show static coverage or pretend live status");
 });
 
 test("Sidebar Layout Integrity: Isolated nav scrolling, clean footer, and no scrollbar overlap", () => {
@@ -143,7 +95,7 @@ test("Sidebar Layout Integrity: Isolated nav scrolling, clean footer, and no scr
 
   // 1. Dashboard.jsx markup structure
   assert.match(dashContent, /<div className="sidebar-header">/, "Dashboard has dedicated sidebar-header");
-  assert.match(dashContent, /<nav className="sidebar-nav">/, "Dashboard has dedicated scrollable sidebar-nav");
+  assert.match(dashContent, /<nav className="sidebar-nav"/, "Dashboard has dedicated scrollable sidebar-nav");
   assert.match(dashContent, /<div className="sidebar-footer">/, "Dashboard has dedicated pinned sidebar-footer");
   assert.match(dashContent, /<SidebarAccountMenu/, "Dashboard integrates SidebarAccountMenu component in footer");
 
@@ -171,15 +123,14 @@ test("Sidebar Account Menu: Interactive popover, accessibility, and theme integr
   assert.match(menuContent, /ArrowDown/, "Supports keyboard arrow navigation");
 
   // 2. Navigation items
-  assert.match(menuContent, /to="\/dashboard\/settings"/, "Links to Settings");
   assert.match(menuContent, /to="\/dashboard\/profile"/, "Links to Profile");
   assert.match(menuContent, /Log out/, "Provides clean Log out action");
 
   // 3. Dark mode theme rules
   assert.match(css, /html\.dark \.sidebar-account-trigger[\s\S]*?background:\s*#0f1926/, "Trigger has dark background in dark mode");
-  assert.match(css, /html\.dark \.sidebar-account-popover[\s\S]*?background:\s*#0f1926/, "Popover has dark background in dark mode");
-  assert.match(css, /html\.dark \.sidebar-account-popover[\s\S]*?border[\s\S]*?#1a293e/, "Popover has dark border in dark mode");
-  assert.match(css, /html\.dark \.sidebar-account-item:hover[\s\S]*?color:\s*#38bdf8/, "Popover items have cyan hover highlight in dark mode");
+  assert.match(css, /html\.dark \.sidebar-account-popover[\s\S]*?background:\s*var\(--field-surface\)/, "Popover uses the themed surface in dark mode");
+  assert.match(css, /html\.dark \.sidebar-account-popover[\s\S]*?border:\s*1px solid var\(--field-rule\)/, "Popover uses the themed border in dark mode");
+  assert.match(css, /html\.dark \.sidebar-account-item:hover[\s\S]*?background:\s*var\(--field-tint\)/, "Popover items have a tinted hover state in dark mode");
   assert.match(css, /html\.dark \.sidebar-account-item\.signout:hover[\s\S]*?color:\s*#f87171/, "Signout item has high-contrast alert hover state");
 
   // 4. Ensure pale white/blue (#f1f8fd) is NOT set as dark container background

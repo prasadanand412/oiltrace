@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, LoaderCircle } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   AuthFooter,
   Input,
@@ -79,7 +79,6 @@ export function LoginForm() {
             />{" "}
             Keep me signed in
           </label>
-          <Link to="/reset">Forgot password?</Link>
         </div>
         {error && <p className="form-error">{error}</p>}
         <button className="submit-button" disabled={status === "loading"}>

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Settings, UserRound, LogOut, ChevronsUpDown } from "lucide-react";
+import { UserRound, LogOut, ChevronsUpDown } from "lucide-react";
 import { UserAvatar } from "../Common/UserAvatar";
 
 export function SidebarAccountMenu({ user, onSignOut }) {
@@ -94,18 +94,6 @@ export function SidebarAccountMenu({ user, onSignOut }) {
           </div>
 
           <div className="sidebar-account-links" role="none">
-            <Link
-              to="/dashboard/settings"
-              role="menuitem"
-              className={`sidebar-account-item ${
-                location.pathname === "/dashboard/settings" ? "active" : ""
-              }`}
-              onClick={() => setIsOpen(false)}
-            >
-              <Settings size={16} />
-              <span>Settings</span>
-            </Link>
-
             <Link
               to="/dashboard/profile"
               role="menuitem"

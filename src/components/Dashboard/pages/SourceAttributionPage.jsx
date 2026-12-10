@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   FastForward,
@@ -42,6 +42,7 @@ export function SourceAttributionPage() {
   const [error, setError] = useState("");
   const [showSummary, setShowSummary] = useState(false);
   const [warningDismissed, setWarningDismissed] = useState(false);
+  const requestRef = useRef(null);
 
   // Manual source coordinates if Stage 2 Backtracking was skipped
   const [manualSource, setManualSource] = useState({
@@ -55,6 +56,7 @@ export function SourceAttributionPage() {
 
   useEffect(() => {
     setActiveStage("attribution");
+    return () => requestRef.current?.abort();
   }, [setActiveStage]);
 
   const source = backtrackResult?.estimated_source;
@@ -70,11 +72,15 @@ export function SourceAttributionPage() {
   }
 
   async function analyzeWithCoordinates(lat, lon, timeStr, areaGeojson, obsTime) {
+    if (requestRef.current) return;
+    const request = new AbortController();
+    requestRef.current = request;
     setRunning(true);
     setError("");
     try {
       const response = await apiRequest("/attribution", {
         method: "POST",
+        signal: request.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           source_latitude: lat,
@@ -84,11 +90,14 @@ export function SourceAttributionPage() {
           observation_time: obsTime || timeStr,
         }),
       });
-      setResult(response);
+      if (!request.signal.aborted) setResult(response);
     } catch (requestError) {
-      setError(requestError.message || "Source attribution could not run.");
+      if (!request.signal.aborted) {
+        setError(requestError.message || "Source attribution could not run.");
+      }
     } finally {
-      setRunning(false);
+      requestRef.current = null;
+      if (!request.signal.aborted) setRunning(false);
     }
   }
 
@@ -195,7 +204,7 @@ export function SourceAttributionPage() {
       {/* Main investigation layout: Either automated source or manual source entry */}
       <div className="attribution-layout">
         {source ? (
-          <section className="investigation-panel">
+          <section className="investigation-panel attribution-source-panel">
             <small>ESTIMATED SOURCE (STAGE 2)</small>
             <h2>
               {formatCoordinateWithHemisphere(source.latitude, "lat", 10)},{" "}
@@ -215,7 +224,7 @@ export function SourceAttributionPage() {
             {error && <p className="sar-error">{error}</p>}
           </section>
         ) : (
-          <form className="investigation-panel" onSubmit={analyzeManual}>
+          <form className="investigation-panel attribution-source-panel" onSubmit={analyzeManual}>
             <small>MANUAL SOURCE COORDINATES</small>
             <h2>Enter estimated source</h2>
             <label>

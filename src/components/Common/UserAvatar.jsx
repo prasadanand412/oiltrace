@@ -1,23 +1,21 @@
-function getInitials(name = "") {
-  return (
-    name
-      .split(" ")
-      .filter(Boolean)
-      .map((part) => part[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "OT"
-  );
-}
+import { useState } from "react";
+import { UserRound } from "lucide-react";
 
 export function UserAvatar({ user, size = "medium" }) {
-  const initials = getInitials(user?.name);
+  const [failedPhoto, setFailedPhoto] = useState(null);
+  const photo = user?.photoUrl;
+  const showPhoto = photo && photo !== failedPhoto;
+
   return (
     <span
       className={`user-avatar user-avatar-${size}`}
-      aria-label={`${user?.name ?? "User"} avatar`}
+      aria-hidden="true"
     >
-      {user?.photoUrl ? <img src={user.photoUrl} alt="" /> : initials}
+      {showPhoto ? (
+        <img src={photo} alt="" onError={() => setFailedPhoto(photo)} />
+      ) : (
+        <UserRound className="user-avatar-placeholder" strokeWidth={1.6} />
+      )}
     </span>
   );
 }

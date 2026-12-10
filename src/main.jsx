@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import "leaflet/dist/leaflet.css";
 import "./index.css";
+import "./field-design.css";
 import App from "./App.jsx";
 import { ThemeProvider } from "./store/ThemeContext";
 import { AuthProvider } from "./store/AuthContext";

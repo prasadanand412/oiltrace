@@ -2,7 +2,7 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "../../store/ThemeContext";
 
 export function ThemeToggle({ className = "" }) {
-  const { theme, isDark, toggleTheme } = useTheme();
+  const { isDark, toggleTheme } = useTheme();
 
   const label = isDark ? "Switch to light theme" : "Switch to dark theme";
   const tooltip = isDark

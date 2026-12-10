@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, FastForward, LoaderCircle, Radar, Trash2, TriangleAlert, Upload, X } from "lucide-react";
+import { ArrowRight, FastForward, LoaderCircle, MapPin, Radar, Trash2, TriangleAlert, Upload, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Dashboard } from "../Dashboard";
 import { ModuleViewHeader } from "../../Common/ModuleViewHeader";
 import { apiRequest } from "../../../services/api";
 import { useInvestigation } from "../../../store/InvestigationContext";
 import { InvestigationStages } from "./InvestigationStages";
+import { BacktrackingGisMap } from "./BacktrackingGisMap";
 import { calculateSarCoverage } from "../../../utils/sarMetrics";
 
 const MAX_SIZE = 10 * 1024 * 1024;
@@ -33,7 +34,8 @@ export function SatelliteRadarPage() {
     stage1Error,
     setStage1Error,
     detectionDetails,
-    setDetectionDetails,
+    updateDetectionDetails,
+    resetDetectionDetails,
     updateSarImage,
     replaceSarImage,
     clearInvestigation,
@@ -56,10 +58,11 @@ export function SatelliteRadarPage() {
   const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
   const [pendingFile, setPendingFile] = useState(null);
   const [localError, setLocalError] = useState("");
+  const [showObservationMap, setShowObservationMap] = useState(false);
 
   function handleDetailChange(event) {
     const { name, value } = event.target;
-    setDetectionDetails((prev) => ({ ...prev, [name]: value }));
+    updateDetectionDetails({ [name]: value });
   }
 
   function handleFileSelected(file) {
@@ -248,7 +251,6 @@ export function SatelliteRadarPage() {
                   name="latitude"
                   value={detectionDetails.latitude || ""}
                   onChange={handleDetailChange}
-                  placeholder="26.5000"
                   autoComplete="off"
                   spellCheck={false}
                 />
@@ -272,7 +274,6 @@ export function SatelliteRadarPage() {
                   name="longitude"
                   value={detectionDetails.longitude || ""}
                   onChange={handleDetailChange}
-                  placeholder="51.5000"
                   autoComplete="off"
                   spellCheck={false}
                 />
@@ -290,8 +291,23 @@ export function SatelliteRadarPage() {
               </label>
             </div>
             <p className="investigation-note">
-              Coordinates entered here persist across navigation and will automatically pre-fill Stage 2 Particle Backtracking.
+              Defaults use the Wakashio spill site off Mauritius and a satellite observation from 6 August 2020. Use your own scene’s location and UTC time for backtracking.
             </p>
+            <button
+              className="module-action-secondary sar-map-toggle"
+              type="button"
+              aria-expanded={showObservationMap}
+              onClick={() => setShowObservationMap(!showObservationMap)}
+            >
+              <MapPin size={16} /> {showObservationMap ? "Hide location map" : "Choose location on map"}
+            </button>
+            {showObservationMap && (
+              <BacktrackingGisMap
+                coordinates={detectionDetails}
+                onSelect={updateDetectionDetails}
+                onReset={resetDetectionDetails}
+              />
+            )}
           </div>
 
           <div className="sar-panel-actions">
@@ -341,7 +357,7 @@ export function SatelliteRadarPage() {
                 alt="Predicted oil-spill mask"
               />
               <div className="sar-metric">
-                <span>Oil coverage</span>
+                <span>Tile flagged as oil</span>
                 <b>
                   {calculateSarCoverage(stage1Result) !== null
                     ? `${calculateSarCoverage(stage1Result).toFixed(2)}%`
@@ -349,14 +365,20 @@ export function SatelliteRadarPage() {
                 </b>
               </div>
               <div className="sar-metric">
-                <span>Detected oil pixels</span>
+                <span>Pixels flagged as oil</span>
                 <b>
                   {typeof stage1Result.oil_pixel_count === "number" && Number.isFinite(stage1Result.oil_pixel_count)
                     ? stage1Result.oil_pixel_count.toLocaleString()
                     : "Unavailable"}
                 </b>
               </div>
-              <p className="sar-complete">Analysis complete. The mask shows the predicted slick extent.</p>
+              <p className="sar-mask-key">
+                <span><i /> White: possible oil</span>
+                <span><i /> Black: not flagged</span>
+              </p>
+              <p className="investigation-note">
+                Pixel coverage is the share of this tile classified as oil, not a confidence score or a confirmed spill area.
+              </p>
               <button
                 className="module-action sar-next-stage"
                 onClick={() => navigate("/dashboard/particle-backtracking")}

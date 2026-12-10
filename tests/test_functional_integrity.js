@@ -8,40 +8,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, "..");
 
-test("Functional Integrity: Core Features Page & Capability Specifications", () => {
-  const filePath = path.join(
-    REPO_ROOT,
-    "src",
-    "components",
-    "Dashboard",
-    "pages",
-    "CoreFeaturesPage.jsx"
-  );
-  assert.equal(fs.existsSync(filePath), true, "CoreFeaturesPage.jsx exists");
-  const content = fs.readFileSync(filePath, "utf-8");
-
-  // Verify functional navigation and interaction
-  assert.match(content, /useNavigate/, "Uses react-router useNavigate hook");
-  assert.match(content, /handleOpenCapability/, "Has interactive capability inspection modal handler");
-  assert.match(content, /handleNavigate/, "Has working navigation handler for capability links");
-
-  // Verify capability metadata contracts
-  assert.match(content, /CAPABILITY_CATALOG/, "Defines capability catalog with specifications");
-  assert.match(content, /inputs:/, "Documents technical inputs for capabilities");
-  assert.match(content, /outputs:/, "Documents operational outputs for capabilities");
-  assert.match(content, /dependencies:/, "Documents system dependencies for capabilities");
-  assert.match(content, /status:/, "Displays honest status indicators");
-
-  // Verify honest status labels (no misleading 'Connected and ready' alternating claims)
-  assert.doesNotMatch(
-    content,
-    /index % 2 \? "Connected and ready" : "Available in your workspace"/,
-    "Removed misleading alternating connected status text"
-  );
-  assert.match(content, /Operational Baseline/i, "Labels baseline models accurately");
-  assert.match(content, /Experimental \/ Planned/i, "Labels planned/experimental models honestly");
-});
-
 test("Functional Integrity: AI Simulation & Real Calculations", () => {
   const simPagePath = path.join(
     REPO_ROOT,
@@ -203,7 +169,7 @@ test("Functional Integrity: Spill Forecasting Rename & Dark-Mode Contrast", () =
   const routesContent = fs.readFileSync(routesPath, "utf-8");
   const cssContent = fs.readFileSync(cssPath, "utf-8");
 
-  // 1. Sidebar navigation label & dashboard search
+  // 1. Sidebar navigation label & dashboard shortcut
   assert.match(dashContent, /"Spill Forecasting"/, "Sidebar navigation uses Spill Forecasting");
   assert.match(dashContent, /\/dashboard\/spill-forecasting/, "Navigates to /dashboard/spill-forecasting");
   assert.match(dashContent, /New spill forecast/, "Quick action button renamed to New spill forecast");

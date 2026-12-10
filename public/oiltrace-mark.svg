@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>OilTrace</title>
+  <path fill="#29473c" d="M0 0h64v64H0z"/>
+  <path fill="#f1edd9" d="M34 8c-2.9 7.1-13 13.5-13 22a11 11 0 0 0 22 0c0-7.2-5.6-13.7-9-22Z"/>
+  <path fill="none" stroke="#b9ccb0" stroke-linecap="round" stroke-width="3.5"
+    d="M8 40c9 0 15 8 24 8s15-8 24-8M16 49c5 2 10 6 16 6s11-4 16-6"/>
+</svg>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, FastForward, Info, LoaderCircle, Route } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Dashboard } from "../Dashboard";
@@ -18,7 +18,9 @@ export function ParticleBacktrackingPage() {
     backtrackResult,
     setBacktrackResult,
     detectionDetails,
-    setDetectionDetails,
+    updateDetectionDetails,
+    resetDetectionDetails,
+    clearDownstreamResults,
     setActiveStage,
     skipStage,
     skippedStages,
@@ -27,9 +29,11 @@ export function ParticleBacktrackingPage() {
   const values = detectionDetails;
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
+  const requestRef = useRef(null);
 
   useEffect(() => {
     setActiveStage("backtrack");
+    return () => requestRef.current?.abort();
   }, [setActiveStage]);
 
   function handleSkipStage() {
@@ -37,14 +41,19 @@ export function ParticleBacktrackingPage() {
     navigate("/dashboard/source-attribution");
   }
 
+  const updateObservation = useCallback((changes) => {
+    updateDetectionDetails(changes);
+    setError("");
+  }, [updateDetectionDetails]);
+
   function change(event) {
     const { name, value } = event.target;
-    setDetectionDetails((current) => ({ ...current, [name]: value }));
-    if (error) setError("");
+    updateObservation({ [name]: value });
   }
 
   async function runBacktracking(event) {
     event.preventDefault();
+    if (requestRef.current) return;
     const latValidation = validateCoordinateMagnitude(values.latitude, 0, 90, "Latitude", 10);
     if (!latValidation.isValid) {
       setError(latValidation.error);
@@ -58,6 +67,8 @@ export function ParticleBacktrackingPage() {
 
     setError("");
     setRunning(true);
+    const request = new AbortController();
+    requestRef.current = request;
     try {
       const formattedTime = values.time.endsWith("Z")
         ? values.time
@@ -68,6 +79,7 @@ export function ParticleBacktrackingPage() {
       const result = await apiRequest("/backtrack", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: request.signal,
         body: JSON.stringify({
           time: formattedTime,
           latitude: latValidation.value,
@@ -78,11 +90,17 @@ export function ParticleBacktrackingPage() {
           steps: 24,
         }),
       });
-      setBacktrackResult(result);
+      if (!request.signal.aborted) {
+        clearDownstreamResults();
+        setBacktrackResult(result);
+      }
     } catch (requestError) {
-      setError(requestError.message || "Particle backtracking could not run.");
+      if (!request.signal.aborted) {
+        setError(requestError.message || "Particle backtracking could not run.");
+      }
     } finally {
-      setRunning(false);
+      requestRef.current = null;
+      if (!request.signal.aborted) setRunning(false);
     }
   }
 
@@ -93,7 +111,7 @@ export function ParticleBacktrackingPage() {
       <ModuleViewHeader
         eyebrow="STAGE 2 / ENVIRONMENTAL HINDCAST"
         title="Particle backtracking"
-        text="Trace the detected slick backward through current wind and ocean-current conditions. Time is interpreted as UTC."
+        text="Estimate where a slick came from using wind and ocean currents around its observation time."
         action={
           <div className="module-actions-wrap">
             <button
@@ -136,72 +154,72 @@ export function ParticleBacktrackingPage() {
             <h2>Set detection coordinates</h2>
           </div>
 
-          <label>
-            Detection time (UTC)
-            <input
-              type="datetime-local"
-              name="time"
-              value={values.time}
-              onChange={change}
-              required
-            />
-          </label>
+          <fieldset className="hindcast-inputs" disabled={running}>
+            <label>
+              Detection time (UTC)
+              <input
+                type="datetime-local"
+                name="time"
+                value={values.time}
+                onChange={change}
+                required
+              />
+            </label>
 
-          <div className="coordinate-grid">
-            <label>
-              Latitude
-              <input
-                type="text"
-                inputMode="decimal"
-                name="latitude"
-                value={values.latitude}
-                onChange={change}
-                placeholder="18.5204"
-                autoComplete="off"
-                spellCheck={false}
-                required
-              />
-            </label>
-            <label>
-              Hemisphere
-              <select
-                name="latitude_direction"
-                value={values.latitude_direction}
-                onChange={change}
-              >
-                <option value="N">N</option>
-                <option value="S">S</option>
-              </select>
-            </label>
-            <label>
-              Longitude
-              <input
-                type="text"
-                inputMode="decimal"
-                name="longitude"
-                value={values.longitude}
-                onChange={change}
-                placeholder="73.8567"
-                autoComplete="off"
-                spellCheck={false}
-                required
-              />
-            </label>
-            <label>
-              Hemisphere
-              <select
-                name="longitude_direction"
-                value={values.longitude_direction}
-                onChange={change}
-              >
-                <option value="E">E</option>
-                <option value="W">W</option>
-              </select>
-            </label>
-          </div>
+            <div className="coordinate-grid">
+              <label>
+                Latitude
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  name="latitude"
+                  value={values.latitude}
+                  onChange={change}
+                  autoComplete="off"
+                  spellCheck={false}
+                  required
+                />
+              </label>
+              <label>
+                Hemisphere
+                <select
+                  name="latitude_direction"
+                  value={values.latitude_direction}
+                  onChange={change}
+                >
+                  <option value="N">N</option>
+                  <option value="S">S</option>
+                </select>
+              </label>
+              <label>
+                Longitude
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  name="longitude"
+                  value={values.longitude}
+                  onChange={change}
+                  autoComplete="off"
+                  spellCheck={false}
+                  required
+                />
+              </label>
+              <label>
+                Hemisphere
+                <select
+                  name="longitude_direction"
+                  value={values.longitude_direction}
+                  onChange={change}
+                >
+                  <option value="E">E</option>
+                  <option value="W">W</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
 
           <p className="investigation-note">
-            N/S and E/W determine the sign; do not enter a negative decimal value. Supports up to 10 decimal places.
+            Defaults use the Wakashio spill site off Mauritius and a satellite observation from 6 August 2020. Use your scene’s location and UTC time for other investigations.
           </p>
 
           {error && <p className="sar-error" role="alert">{error}</p>}
@@ -240,21 +258,23 @@ export function ParticleBacktrackingPage() {
 
         <section className="investigation-result" aria-label="Particle backtracking results">
           <div className="panel-header-block">
-            <small>BACKTRACKING RESULT</small>
-            <h2>{backtrackResult ? "Estimated origin & GIS hindcast" : "Interactive Maritime GIS Hindcast"}</h2>
+            <small>OBSERVATION MAP</small>
+            <h2>{backtrackResult ? "Hindcast and estimated origin" : "Locate the observed slick"}</h2>
           </div>
 
-          {running ? (
-            <div className="sar-empty-state">
-              <LoaderCircle className="spin" size={23} />
-              <span>Calculating source region…</span>
-            </div>
-          ) : !backtrackResult ? (
-            <div className="sar-empty-state">
-              <Route size={24} />
-              <span>Enter the UTC observation and coordinates on the left to run environmental hindcast and estimate the probable source area.</span>
-            </div>
-          ) : (
+          <BacktrackingGisMap
+            coordinates={values}
+            result={backtrackResult}
+            disabled={running}
+            onSelect={updateObservation}
+            onReset={() => {
+              resetDetectionDetails();
+              setError("");
+            }}
+          />
+
+          {running && <p className="investigation-note" role="status">Calculating source region…</p>}
+          {backtrackResult && (
             <>
               <div className="source-summary">
                 <span className="source-summary-label">Estimated source origin</span>
@@ -263,16 +283,9 @@ export function ParticleBacktrackingPage() {
                   {formatCoordinateWithHemisphere(source.longitude, "lon", 10)}
                 </b>
                 <small className="source-summary-meta">
-                  {new Date(source.time).toLocaleString()} UTC · uncertainty radius ± {source.uncertainty_radius_km} km
+                  {new Date(source.time).toUTCString()} · uncertainty radius ± {source.uncertainty_radius_km} km
                 </small>
               </div>
-
-              <BacktrackingGisMap
-                trajectory={backtrackResult.trajectory}
-                estimatedSource={source}
-                environmentUsed={backtrackResult.environment_used}
-                durationHours={backtrackResult.duration_hours}
-              />
 
               <div className="result-details">
                 <span>{backtrackResult.duration_hours} h hindcast · {backtrackResult.steps} steps</span>

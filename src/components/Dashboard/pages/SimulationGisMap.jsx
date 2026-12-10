@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import L from "leaflet";
-import { Compass, Maximize2, ZoomIn, ZoomOut, Eye, Layers } from "lucide-react";
+import { Compass, ZoomIn, ZoomOut } from "lucide-react";
 import { useTheme } from "../../../store/ThemeContext";
 import { formatCoordinateWithHemisphere } from "../../../utils/coordinates";
 
@@ -202,16 +202,6 @@ export function SimulationGisMap({
     `);
     dataLayer.addLayer(releaseMarker);
 
-    // Add a pulsing halo ring around release point
-    const releaseHalo = L.circleMarker([relLat, relLon], {
-      radius: 18,
-      color: "#ef4444",
-      weight: 1.5,
-      dashArray: "4, 4",
-      fillOpacity: 0.08,
-    });
-    dataLayer.addLayer(releaseHalo);
-
     // 2. Sensitive Coastal Zones (if enabled)
     if (showSensitiveZones) {
       SENSITIVE_ZONES_DATA.forEach((zone) => {
@@ -296,7 +286,7 @@ export function SimulationGisMap({
           radius: 7,
           color: "#0877be",
           weight: 2,
-          fillColor: "#38bdf8",
+          fillColor: "#468a9a",
           fillOpacity: 0.85,
         });
         plumeCenterMarker.bindPopup(`
@@ -350,7 +340,7 @@ export function SimulationGisMap({
           maxZoom: 11,
           animate: true,
         });
-      } catch (err) {
+      } catch {
         // Fallback view
         map.setView([relLat, relLon], 8);
       }
@@ -379,143 +369,33 @@ export function SimulationGisMap({
   }
 
   return (
-    <div
-      style={{
-        position: "relative",
-        width: "100%",
-        height: "100%",
-        minHeight: "440px",
-        borderRadius: "14px",
-        overflow: "hidden",
-        boxShadow: "inset 0 0 0 1px rgba(148, 163, 184, 0.2)",
-      }}
-    >
-      <div
-        ref={mapContainerRef}
-        style={{
-          width: "100%",
-          height: "100%",
-          minHeight: "440px",
-          position: "relative",
-          zIndex: 1,
-        }}
-      />
+    <div className="forecast-map-frame">
+      <div className="forecast-map-canvas" ref={mapContainerRef} />
 
-      {/* Map Control Buttons */}
-      <div
-        style={{
-          position: "absolute",
-          top: "14px",
-          right: "14px",
-          zIndex: 1000,
-          display: "flex",
-          flexDirection: "column",
-          gap: "6px",
-        }}
-      >
-        <button
-          type="button"
-          onClick={handleZoomIn}
-          title="Zoom in"
-          style={{
-            width: "32px",
-            height: "32px",
-            borderRadius: "8px",
-            border: "1px solid rgba(148, 163, 184, 0.3)",
-            background: isDark ? "rgba(15, 23, 42, 0.85)" : "rgba(255, 255, 255, 0.9)",
-            color: isDark ? "#f1f5f9" : "#1e293b",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-          }}
-        >
+      <div className="forecast-map-controls">
+        <button type="button" onClick={handleZoomIn} aria-label="Zoom in">
           <ZoomIn size={16} />
         </button>
-        <button
-          type="button"
-          onClick={handleZoomOut}
-          title="Zoom out"
-          style={{
-            width: "32px",
-            height: "32px",
-            borderRadius: "8px",
-            border: "1px solid rgba(148, 163, 184, 0.3)",
-            background: isDark ? "rgba(15, 23, 42, 0.85)" : "rgba(255, 255, 255, 0.9)",
-            color: isDark ? "#f1f5f9" : "#1e293b",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-          }}
-        >
+        <button type="button" onClick={handleZoomOut} aria-label="Zoom out">
           <ZoomOut size={16} />
         </button>
-        <button
-          type="button"
-          onClick={handleFitBounds}
-          title="Reset to release point"
-          style={{
-            width: "32px",
-            height: "32px",
-            borderRadius: "8px",
-            border: "1px solid rgba(148, 163, 184, 0.3)",
-            background: isDark ? "rgba(15, 23, 42, 0.85)" : "rgba(255, 255, 255, 0.9)",
-            color: isDark ? "#f1f5f9" : "#1e293b",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-          }}
-        >
+        <button type="button" onClick={handleFitBounds} aria-label="Reset to release point">
           <Compass size={16} />
         </button>
       </div>
 
-      {/* Map Legend */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: "14px",
-          left: "14px",
-          zIndex: 1000,
-          padding: "8px 12px",
-          borderRadius: "8px",
-          background: isDark ? "rgba(15, 23, 42, 0.95)" : "rgba(255, 255, 255, 0.95)",
-          backdropFilter: "blur(4px)",
-          border: isDark ? "1px solid #334155" : "1px solid rgba(148, 163, 184, 0.3)",
-          color: isDark ? "#f8fafc" : "#0f172a",
-          fontSize: "11px",
-          fontWeight: 500,
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "12px",
-          alignItems: "center",
-          maxWidth: "90%",
-        }}
-      >
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-          <span style={{ width: "9px", height: "9px", borderRadius: "50%", background: "#ef4444", display: "inline-block" }} />
-          Release Point
-        </span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-          <span style={{ width: "9px", height: "9px", borderRadius: "50%", background: "#f59e0b", display: "inline-block" }} />
-          Ensemble Particles ({simulationResult?.particles || 250})
-        </span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-          <span style={{ width: "16px", height: "3px", background: "#0877be", display: "inline-block" }} />
-          Trajectory (+{currentScrubHour}h)
-        </span>
-        {showSensitiveZones && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <span style={{ width: "9px", height: "9px", borderRadius: "2px", background: "rgba(168, 85, 247, 0.4)", border: "1px solid #9333ea", display: "inline-block" }} />
-            Protected Ecosystems (ESI 8-10)
-          </span>
+      <ul className="forecast-map-legend" aria-label="Map legend">
+        <li><i className="forecast-release-key" /> Release point</li>
+        {simulationResult && (
+          <>
+            <li><i className="forecast-particle-key" /> Particles ({simulationResult.particles})</li>
+            <li><i className="forecast-trajectory-key" /> Trajectory (+{currentScrubHour}h)</li>
+          </>
         )}
-      </div>
+        {showSensitiveZones && (
+          <li><i className="forecast-zone-key" /> Protected ecosystems (ESI 8–10)</li>
+        )}
+      </ul>
     </div>
   );
 }

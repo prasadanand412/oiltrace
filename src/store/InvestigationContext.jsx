@@ -1,16 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { EXAMPLE_SPILL_OBSERVATION } from "../data/exampleSpill";
 
 const InvestigationContext = createContext(null);
-
-const defaultUtcTime = () => new Date().toISOString().slice(0, 16);
-
-const initialDetectionDetails = () => ({
-  time: defaultUtcTime(),
-  latitude: "",
-  latitude_direction: "N",
-  longitude: "",
-  longitude_direction: "E",
-});
 
 export function InvestigationProvider({ children }) {
   // Active workflow stage: "sar" (Stage 1), "backtrack" (Stage 2), "attribution" (Stage 3), "complete"
@@ -33,7 +24,8 @@ export function InvestigationProvider({ children }) {
   const [stage1Result, setStage1Result] = useState(null);
   const [stage1Status, setStage1Status] = useState("idle");
   const [stage1Error, setStage1Error] = useState("");
-  const [detectionDetails, setDetectionDetails] = useState(initialDetectionDetails);
+  const [detectionDetails, setDetectionDetails] = useState(EXAMPLE_SPILL_OBSERVATION);
+  const [detectionEdited, setDetectionEdited] = useState(false);
 
   // Stage 2 Backtracking State
   const [backtrackResult, setBacktrackResult] = useState(null);
@@ -77,7 +69,8 @@ export function InvestigationProvider({ children }) {
     setStage1Result(null);
     setStage1Status("idle");
     setStage1Error("");
-    setDetectionDetails(initialDetectionDetails());
+    setDetectionDetails(EXAMPLE_SPILL_OBSERVATION);
+    setDetectionEdited(false);
     setBacktrackResult(null);
     setAttributionResult(null);
     setSkippedStages({ sar: false, backtrack: false, attribution: false });
@@ -88,7 +81,20 @@ export function InvestigationProvider({ children }) {
   const clearDownstreamResults = useCallback(() => {
     setBacktrackResult(null);
     setAttributionResult(null);
+    setWorkflowCompleted(false);
   }, []);
+
+  const updateDetectionDetails = useCallback((changes) => {
+    setDetectionDetails((current) => ({ ...current, ...changes }));
+    setDetectionEdited(true);
+    clearDownstreamResults();
+  }, [clearDownstreamResults]);
+
+  const resetDetectionDetails = useCallback(() => {
+    setDetectionDetails(EXAMPLE_SPILL_OBSERVATION);
+    setDetectionEdited(false);
+    clearDownstreamResults();
+  }, [clearDownstreamResults]);
 
   // Skip a workflow stage without fabricating results or clearing entered data
   const skipStage = useCallback((stageKey) => {
@@ -141,8 +147,7 @@ export function InvestigationProvider({ children }) {
         stage1Result ||
         backtrackResult ||
         attributionResult ||
-        detectionDetails.latitude ||
-        detectionDetails.longitude ||
+        detectionEdited ||
         skippedStages.sar ||
         skippedStages.backtrack ||
         skippedStages.attribution,
@@ -153,8 +158,7 @@ export function InvestigationProvider({ children }) {
     stage1Result,
     backtrackResult,
     attributionResult,
-    detectionDetails.latitude,
-    detectionDetails.longitude,
+    detectionEdited,
     skippedStages,
   ]);
 
@@ -185,7 +189,8 @@ export function InvestigationProvider({ children }) {
       stage1Error,
       setStage1Error,
       detectionDetails,
-      setDetectionDetails,
+      updateDetectionDetails,
+      resetDetectionDetails,
       updateSarImage,
       replaceSarImage,
 
@@ -215,6 +220,8 @@ export function InvestigationProvider({ children }) {
       stage1Status,
       stage1Error,
       detectionDetails,
+      updateDetectionDetails,
+      resetDetectionDetails,
       updateSarImage,
       replaceSarImage,
       backtrackResult,
