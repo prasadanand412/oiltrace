@@ -4,6 +4,7 @@ import base64
 import io
 import os
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 from threading import Lock
 
@@ -23,6 +24,7 @@ class PipelineUnavailableError(RuntimeError):
 _model = None
 _device = None
 _model_lock = Lock()
+_cpu_inference_lock = Lock()
 
 
 def _model_path() -> Path:
@@ -54,7 +56,9 @@ def analyze_image(image_path: Path) -> dict:
     try:
         from ml.detection.model import predict_oil_spill
 
-        result = predict_oil_spill(image_path, model, device)
+        # A free CPU instance has room for one U-Net forward pass at a time.
+        with _cpu_inference_lock if device.type == "cpu" else nullcontext():
+            result = predict_oil_spill(image_path, model, device)
         mask_image = Image.fromarray((result["mask"] * 255).astype("uint8"), mode="L")
         buffer = io.BytesIO()
         mask_image.save(buffer, format="PNG")
