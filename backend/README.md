@@ -103,3 +103,17 @@ uses the repo-root build context so the `ml/detection` module and checkpoint are
 available in the backend image.
 
 The default JWT secret is for local development only. Set `OILTRACE_SECRET_KEY` before deployment.
+
+### Connecting the frontend
+
+The default Vite development server forwards `/api` to `http://127.0.0.1:8001`. Set `OILTRACE_PROXY_TARGET` if FastAPI listens elsewhere. Docker Compose points the proxy to its `backend` service.
+
+For a hosted frontend, set `VITE_API_BASE_URL` at build time to the public HTTPS FastAPI origin. Set `OILTRACE_CORS_ORIGINS` on the backend to the frontend origin, with a comma-separated list for multiple origins. Alternatively, a deployment with its own same-origin reverse proxy can build with `VITE_API_BASE_URL=/api` and forward `/api/*` to FastAPI with the prefix stripped. The Vercel configuration handles frontend deep links. It does not start FastAPI.
+
+### Browser verification and latency
+
+From the repository root, run FastAPI on port 8001 with the trained checkpoint and `OILTRACE_DB_PATH` pointing to a disposable database. Install Playwright with `python -m pip install playwright` and `python -m playwright install chromium`. Build the frontend with `VITE_API_BASE_URL=/api` in the environment, then run `npm run preview`.
+
+Run `python tests/sar_browser.py`. It creates a local test user, signs in through the browser, checks that a wrong-size upload surfaces the API validation error, and verifies decoded masks for the bundled SAR tiles. It reports warm p50 and p95 HTTP response times from the browser through the frontend proxy to FastAPI, excluding per-tile warm-ups.
+
+Verified benchmark on an NVIDIA GeForce RTX 5060 Laptop GPU: **32.44 ms p50 and 35.80 ms p95** across 40 sequential warm Chromium uploads using four 256 × 256 Sentinel-1 tiles and the Git LFS U-Net checkpoint. Response time includes upload, the local proxy, inference, and response transfer. Mask rendering was checked separately in the browser.

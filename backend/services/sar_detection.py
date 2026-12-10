@@ -5,6 +5,7 @@ import io
 import os
 import sys
 from pathlib import Path
+from threading import Lock
 
 from PIL import Image
 
@@ -21,6 +22,7 @@ class PipelineUnavailableError(RuntimeError):
 
 _model = None
 _device = None
+_model_lock = Lock()
 
 
 def _model_path() -> Path:
@@ -32,16 +34,18 @@ def _model_path() -> Path:
 
 def _get_model():
     global _model, _device
-    if _model is None:
-        try:
-            import torch
-            from ml.detection.model import load_model
+    with _model_lock:
+        if _model is None:
+            try:
+                import torch
+                from ml.detection.model import load_model
 
-            _device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-            _model = load_model(_model_path(), _device)
-        except (ImportError, FileNotFoundError, OSError, RuntimeError) as exc:
-            raise PipelineUnavailableError(str(exc)) from exc
-    return _model, _device
+                device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+                model = load_model(_model_path(), device)
+                _model, _device = model, device
+            except (ImportError, FileNotFoundError, OSError, RuntimeError) as exc:
+                raise PipelineUnavailableError(str(exc)) from exc
+        return _model, _device
 
 
 def analyze_image(image_path: Path) -> dict:

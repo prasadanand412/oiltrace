@@ -1,4 +1,5 @@
 import io
+import os
 import tempfile
 from pathlib import Path
 
@@ -53,6 +54,10 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+    ] + [
+        origin.strip().rstrip("/")
+        for origin in os.getenv("OILTRACE_CORS_ORIGINS", "").split(",")
+        if origin.strip()
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -254,7 +259,7 @@ def predict(
 
 
 @app.post("/sar/analyze", tags=["SAR Detection"])
-async def analyze_sar_image(
+def analyze_sar_image(
     image: UploadFile = File(...),
     current_user=Depends(get_current_user),
 ):
@@ -266,10 +271,11 @@ async def analyze_sar_image(
             detail="Upload a PNG, JPEG, or TIFF SAR image.",
         )
 
-    contents = await image.read()
+    max_upload_bytes = 10 * 1024 * 1024
+    contents = image.file.read(max_upload_bytes + 1)
     if not contents:
         raise HTTPException(status_code=400, detail="Select an image to analyze.")
-    if len(contents) > 10 * 1024 * 1024:
+    if len(contents) > max_upload_bytes:
         raise HTTPException(status_code=413, detail="The image must be 10 MB or smaller.")
 
     try:
