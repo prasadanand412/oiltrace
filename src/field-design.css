@@ -583,6 +583,28 @@ html :is(.dashboard-page, .auth-page) :is(input, select, textarea):focus {
   box-shadow: none;
 }
 
+/* Auth form text must follow the field ink/muted tokens, not the legacy
+   light-theme navy/grey values from index.css (invisible on dark paper). */
+html .auth-page .input-label {
+  color: var(--field-ink);
+}
+
+html .auth-page .input-label input::placeholder {
+  color: var(--field-muted);
+}
+
+html .auth-page :is(.form-row, .consent, .auth-foot) {
+  color: var(--field-muted);
+}
+
+html .auth-page :is(.form-row a, .auth-foot a) {
+  color: var(--field-accent);
+}
+
+html.dark .auth-page .form-error {
+  color: #ff8a80;
+}
+
 html .dashboard-page :is(.leaflet-popup-content-wrapper, .leaflet-bar, .leaflet-bar a) {
   border-radius: 0;
   box-shadow: none;
