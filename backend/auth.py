@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import os
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
@@ -10,8 +11,22 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 
+try:
+    import psycopg2 as _psycopg2
+    import psycopg2.extras as _psycopg2_extras
+
+    _INTEGRITY_ERRORS = (sqlite3.IntegrityError, _psycopg2.errors.UniqueViolation)
+except Exception:  # psycopg2 only required when OILTRACE_DATABASE_URL is set
+    _psycopg2 = None
+    _psycopg2_extras = None
+    _INTEGRITY_ERRORS = (sqlite3.IntegrityError,)
+
 
 DB_PATH = os.getenv("OILTRACE_DB_PATH", str(Path(__file__).with_name("oiltrace.db")))
+# When set, users are stored in Postgres (Supabase) schema `oiltrace`
+# instead of the local SQLite file, which is ephemeral on Render free tier.
+DATABASE_URL = os.getenv("OILTRACE_DATABASE_URL", "").strip()
+IS_POSTGRES = bool(DATABASE_URL)
 ENVIRONMENT = os.getenv("OILTRACE_ENV", os.getenv("ENVIRONMENT", "development")).strip().lower()
 IS_PRODUCTION = ENVIRONMENT in {"production", "prod"}
 DEFAULT_SECRET_PLACEHOLDER = "change-this-secret-in-production"
@@ -28,58 +43,113 @@ if IS_PRODUCTION and SECRET_KEY == DEFAULT_SECRET_PLACEHOLDER:
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
-def _connect():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+@contextmanager
+def _db():
+    if IS_POSTGRES:
+        if _psycopg2 is None:
+            raise RuntimeError("psycopg2 is required when OILTRACE_DATABASE_URL is set")
+        conn = _psycopg2.connect(
+            DATABASE_URL, cursor_factory=_psycopg2_extras.RealDictCursor
+        )
+        try:
+            cur = conn.cursor()
+            cur.execute("SET search_path TO oiltrace, public")
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+    else:
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+
+def _execute(conn, sql, params=()):
+    if IS_POSTGRES:
+        sql = sql.replace("?", "%s")
+    cur = conn.cursor()
+    cur.execute(sql, params)
+    return cur
 
 
 def _init_db():
-    with _connect() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL,
-                password_hash TEXT NOT NULL,
-                salt TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                last_login TEXT,
-                is_logged_in INTEGER NOT NULL DEFAULT 0,
-                is_admin INTEGER NOT NULL DEFAULT 0
+    with _db() as conn:
+        if IS_POSTGRES:
+            _execute(conn, "CREATE SCHEMA IF NOT EXISTS oiltrace")
+            _execute(conn, "SET search_path TO oiltrace, public")
+            _execute(
+                conn,
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id SERIAL PRIMARY KEY,
+                    username TEXT UNIQUE NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    salt TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    last_login TEXT,
+                    is_logged_in INTEGER NOT NULL DEFAULT 0,
+                    is_admin INTEGER NOT NULL DEFAULT 0
+                )
+                """,
             )
-            """
-        )
-
-        columns = {
-            row["name"]
-            for row in conn.execute(
-                "PRAGMA table_info(users)"
-            ).fetchall()
-        }
-
-        if "last_login" not in columns:
-            conn.execute(
-                "ALTER TABLE users ADD COLUMN last_login TEXT"
-            )
-
-        if "is_logged_in" not in columns:
-            conn.execute(
+        else:
+            _execute(
+                conn,
                 """
-                ALTER TABLE users
-                ADD COLUMN is_logged_in INTEGER NOT NULL DEFAULT 0
-                """
-            )
-
-        if "is_admin" not in columns:
-            conn.execute(
-                """
-                ALTER TABLE users
-                ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0
-                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT UNIQUE NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    salt TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    last_login TEXT,
+                    is_logged_in INTEGER NOT NULL DEFAULT 0,
+                    is_admin INTEGER NOT NULL DEFAULT 0
+                )
+                """,
             )
 
-        count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+            columns = {
+                row["name"]
+                for row in _execute(
+                    conn, "PRAGMA table_info(users)"
+                ).fetchall()
+            }
+
+            if "last_login" not in columns:
+                _execute(
+                    conn, "ALTER TABLE users ADD COLUMN last_login TEXT"
+                )
+
+            if "is_logged_in" not in columns:
+                _execute(
+                    conn,
+                    """
+                    ALTER TABLE users
+                    ADD COLUMN is_logged_in INTEGER NOT NULL DEFAULT 0
+                    """,
+                )
+
+            if "is_admin" not in columns:
+                _execute(
+                    conn,
+                    """
+                    ALTER TABLE users
+                    ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0
+                    """,
+                )
+
+        count = _execute(conn, "SELECT COUNT(*) AS count FROM users").fetchone()["count"]
         if count == 0:
             if IS_PRODUCTION:
                 # In production, never insert default demo credentials ('admin' / 'admin123').
@@ -91,7 +161,8 @@ def _init_db():
                             "Production administrator password cannot be the default demo password ('admin123')."
                         )
                     admin_hash, admin_salt = _hash_password(custom_admin_pw)
-                    conn.execute(
+                    _execute(
+                        conn,
                         """
                         INSERT INTO users (username, password_hash, salt, created_at, last_login, is_logged_in, is_admin)
                         VALUES (?, ?, ?, ?, NULL, 0, 1)
@@ -100,7 +171,8 @@ def _init_db():
                     )
             else:
                 admin_hash, admin_salt = _hash_password("admin123")
-                conn.execute(
+                _execute(
+                    conn,
                     """
                     INSERT INTO users (username, password_hash, salt, created_at, last_login, is_logged_in, is_admin)
                     VALUES (?, ?, ?, ?, NULL, 0, 1)
@@ -164,8 +236,8 @@ def register_user(
     password_hash, salt = _hash_password(password)
 
     try:
-        with _connect() as conn:
-            conn.execute(
+        with _db() as conn:
+            _execute(conn, 
                 """
                 INSERT INTO users (
                     username,
@@ -189,7 +261,7 @@ def register_user(
                 ),
             )
 
-    except sqlite3.IntegrityError:
+    except _INTEGRITY_ERRORS:
         raise ValueError(
             "Username already exists."
         )
@@ -205,8 +277,8 @@ def authenticate_user(
 ):
     username = username.strip()
 
-    with _connect() as conn:
-        row = conn.execute(
+    with _db() as conn:
+        row = _execute(conn, 
             """
             SELECT
                 id,
@@ -240,7 +312,7 @@ def authenticate_user(
             timezone.utc
         ).isoformat()
 
-        conn.execute(
+        _execute(conn, 
             """
             UPDATE users
             SET
@@ -265,8 +337,8 @@ def authenticate_user(
 def logout_user(username: str):
     username = username.strip()
 
-    with _connect() as conn:
-        row = conn.execute(
+    with _db() as conn:
+        row = _execute(conn, 
             """
             SELECT id, username
             FROM users
@@ -278,7 +350,7 @@ def logout_user(username: str):
         if not row:
             return False
 
-        conn.execute(
+        _execute(conn, 
             """
             UPDATE users
             SET is_logged_in = 0
@@ -291,8 +363,8 @@ def logout_user(username: str):
 
 
 def get_all_users():
-    with _connect() as conn:
-        rows = conn.execute(
+    with _db() as conn:
+        rows = _execute(conn, 
             """
             SELECT
                 id,
@@ -320,8 +392,8 @@ def get_all_users():
 
 
 def get_user_by_username(username: str):
-    with _connect() as conn:
-        row = conn.execute(
+    with _db() as conn:
+        row = _execute(conn, 
             """
             SELECT
                 id,
@@ -389,8 +461,8 @@ def get_current_user(
     except jwt.PyJWTError:
         raise credentials_error
 
-    with _connect() as conn:
-        row = conn.execute(
+    with _db() as conn:
+        row = _execute(conn, 
             """
             SELECT
                 username,

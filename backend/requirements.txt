@@ -6,6 +6,7 @@ bcrypt
 python-jose[cryptography]
 pydantic
 PyJWT
+psycopg2-binary
 httpx
 numpy>=1.26
 Pillow>=10.0
